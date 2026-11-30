@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/ONREZA/cloudpayments-sdk-ts/compare/v0.6.0...v0.6.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **cloudpayments-sdk:** correct payment handling ([#30](https://github.com/ONREZA/cloudpayments-sdk-ts/issues/30)) ([53e19a5](https://github.com/ONREZA/cloudpayments-sdk-ts/commit/53e19a5ec3f095905a1c475691117314b7ec1f66))
+
 ## [0.6.0](https://github.com/ONREZA/cloudpayments-sdk-ts/compare/v0.5.0...v0.6.0) (2026-11-01)
 
 
