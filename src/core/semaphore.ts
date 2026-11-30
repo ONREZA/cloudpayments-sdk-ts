@@ -20,9 +20,7 @@ export class Semaphore {
 	}
 
 	async acquire(signal?: AbortSignal): Promise<() => void> {
-		if (signal?.aborted) {
-			throw signal.reason ?? new DOMException("Aborted", "AbortError");
-		}
+		signal?.throwIfAborted();
 		if (this.#available > 0) {
 			this.#available--;
 			return () => this.#release();
@@ -36,7 +34,7 @@ export class Semaphore {
 					const index = this.#queue.indexOf(waiter);
 					if (index < 0) return;
 					this.#queue.splice(index, 1);
-					reject(signal?.reason ?? new DOMException("Aborted", "AbortError"));
+					reject(signal?.reason);
 				},
 			};
 			this.#queue.push(waiter);

@@ -27,7 +27,7 @@ import {
 	KKT_VALIDATE_MARK_CODES_URL,
 } from "../_generated/endpoints.js";
 import type { PostOptions } from "../core/http.js";
-import { trackRequestState } from "../core/request-state.js";
+import { moduleReplayDeadline, trackRequestState } from "../core/request-state.js";
 import { CloudPaymentsSdkError } from "../errors/index.js";
 import type {
 	KktCashRegisterState,
@@ -263,7 +263,13 @@ export class KktModule extends BaseModule {
 			return parse(env);
 		} catch (error) {
 			if (error instanceof CloudPaymentsSdkError) {
-				this.throwContractError(error, url, options, "requires-idempotency", state.replayDeadline);
+				this.throwContractError(
+					error,
+					url,
+					options,
+					"requires-idempotency",
+					moduleReplayDeadline(state.replayDeadline),
+				);
 			}
 			throw error;
 		}

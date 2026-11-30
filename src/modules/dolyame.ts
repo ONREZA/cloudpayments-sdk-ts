@@ -1,6 +1,6 @@
 import type { DolyameCreatePaymentLinkRequest } from "../_generated/endpoints.js";
 import { DOLYAME_CREATE_PAYMENT_LINK_URL } from "../_generated/endpoints.js";
-import { trackRequestState } from "../core/request-state.js";
+import { moduleReplayDeadline, trackRequestState } from "../core/request-state.js";
 import type { PostOptions, CloudPaymentsPublicHttpClient } from "../core/http.js";
 import { CloudPaymentsSdkError } from "../errors/index.js";
 import type {
@@ -51,7 +51,7 @@ export class DolyameModule extends BaseModule {
 					DOLYAME_CREATE_PAYMENT_LINK_URL,
 					opts,
 					"requires-idempotency",
-					state.replayDeadline,
+					moduleReplayDeadline(state.replayDeadline),
 				);
 			}
 			throw error;
@@ -63,7 +63,7 @@ export class DolyameModule extends BaseModule {
 				DOLYAME_CREATE_PAYMENT_LINK_URL,
 				opts,
 				"requires-idempotency",
-				state.replayDeadline,
+				moduleReplayDeadline(state.replayDeadline),
 			);
 		}
 		const { ExtensionData: _extensionData, ...payment } = model;

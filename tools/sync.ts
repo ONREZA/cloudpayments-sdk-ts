@@ -7,10 +7,10 @@
  *
  * Вызывается из CI (sync-docs.yml) и локально перед релизом.
  *
- * Exit codes (важно для CI):
- *   0   — успех, есть изменения в specs/ir.json ИЛИ src/_generated/
- *   100 — успех, но ни specs/ir.json, ни src/_generated/ не изменились
- *   ≠0  — ошибка в одном из шагов
+ * Exit codes consumed by CI:
+ *   0   — success, a raw snapshot, IR, or generated output changed
+ *   100 — success, all raw snapshots, IRs, and generated output are unchanged
+ *   1   — sync failed
  *
  * Дополнительно пишет `.sync-report.md` со сводкой изменений (добавлено/убрано
  * endpoints, изменения в справочниках) — используется CI как PR body.
@@ -183,12 +183,16 @@ async function main(): Promise<number> {
 		Object.values(DOCS_SOURCES).map(async (source) => {
 			const html = await fetchDocs(source);
 			const ir = parseHtml(html, source.url);
-			const current = existsSync(source.irPath) ? await readFile(source.irPath, "utf8") : null;
+			const [currentRaw, currentIr] = await Promise.all([
+				existsSync(source.rawPath) ? readFile(source.rawPath, "utf8") : null,
+				existsSync(source.irPath) ? readFile(source.irPath, "utf8") : null,
+			]);
 			return {
 				source,
 				html,
 				ir,
-				changed: current !== `${JSON.stringify(ir, null, 2)}\n`,
+				rawChanged: currentRaw !== html,
+				irChanged: currentIr !== `${JSON.stringify(ir, null, 2)}\n`,
 			};
 		}),
 	);
@@ -210,12 +214,15 @@ async function main(): Promise<number> {
 			}
 			await generate();
 			const generatedAfter = await directorySnapshot(GENERATED_PATH);
-			if (!fetched.some((item) => item.changed) && sameSnapshot(generatedBefore, generatedAfter)) {
-				console.log("✓ No changes to docs IR or generated output");
+			if (
+				!fetched.some((item) => item.rawChanged || item.irChanged) &&
+				sameSnapshot(generatedBefore, generatedAfter)
+			) {
+				console.log("✓ No changes to docs snapshots, IR, or generated output");
 				return 100;
 			}
 			const unchangedSources = new Set(
-				fetched.filter((item) => !item.changed).map((item) => item.source.name),
+				fetched.filter((item) => !item.irChanged).map((item) => item.source.name),
 			);
 			await writeFile(REPORT_PATH, await makeReport(unchangedSources));
 			console.log(`✓ Sync complete. Report at ${REPORT_PATH}`);

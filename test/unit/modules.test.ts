@@ -19,6 +19,31 @@ function mockFetchReturning(body: unknown, status = 200): typeof fetch {
 const creds = { publicId: "pk_test", apiSecret: "secret" };
 
 describe("PaymentsModule", () => {
+	test("iterateByPeriod applies a supplied request key only to the first page", async () => {
+		const cached = new Map<string, { TransactionId: number }[]>();
+		const keys: (string | null)[] = [];
+		const client = new CloudPaymentsClient({
+			...creds,
+			fetch: (async (_url: string | URL | Request, init?: RequestInit) => {
+				const key = new Headers(init?.headers).get("X-Request-ID");
+				keys.push(key);
+				const { PageNumber } = JSON.parse(String(init?.body)) as { PageNumber: number };
+				const current = PageNumber <= 2 ? [{ TransactionId: PageNumber }] : [];
+				const model = key === null ? current : (cached.get(key) ?? current);
+				if (key !== null) cached.set(key, model);
+				return Response.json({ Success: true, Model: model });
+			}) as unknown as typeof fetch,
+		});
+		const pages = client.payments.iterateByPeriod(
+			{ CreatedDateGte: "2026-01-01", CreatedDateLte: "2026-01-02", TimeZone: "MSK" },
+			{ idempotencyKey: "report-42" },
+		);
+		expect(await pages.next()).toMatchObject({ done: false, value: [{ TransactionId: 1 }] });
+		expect(await pages.next()).toMatchObject({ done: false, value: [{ TransactionId: 2 }] });
+		expect(await pages.next()).toMatchObject({ done: true });
+		expect(keys).toEqual(["report-42", null, null]);
+	});
+
 	test("test() returns Message (CP /test puts GUID there, not Model)", async () => {
 		const http = new CloudPaymentsHttpClient({
 			credentials: creds,

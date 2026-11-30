@@ -89,6 +89,22 @@ describe("verifyWebhook", () => {
 		});
 	});
 
+	test.each(["Uint8Array", "Buffer", "signature"] as const)(
+		"verifies the original webhook input if the caller changes its %s while verification is pending",
+		async (changed) => {
+			const body = "TransactionId=123";
+			const signature = await makeSig(API_SECRET, body);
+			const rawBody = changed === "Buffer" ? Buffer.from(body) : new TextEncoder().encode(body);
+			const input = { rawBody, signature, apiSecret: API_SECRET };
+			const verification = verifyWebhook<{ TransactionId: number }>(input);
+
+			if (changed === "signature") input.signature = "changed";
+			else rawBody.fill(0);
+
+			await expect(verification).resolves.toEqual({ TransactionId: 123 });
+		},
+	);
+
 	test("parses form-urlencoded body on valid signature", async () => {
 		const body =
 			"TransactionId=123&Amount=10.5&Currency=RUB&PaymentAmount=10.50&PaymentCurrency=RUB" +

@@ -5,6 +5,7 @@ import {
 	isAbortError,
 	mergeRetryOptions,
 	parseRetryAfter,
+	sleep,
 } from "../../src/core/retry.js";
 
 describe("mergeRetryOptions", () => {
@@ -44,6 +45,14 @@ describe("computeBackoffMs", () => {
 			expect(computeBackoffMs(3, 100, 10_000)).toBeGreaterThanOrEqual(0);
 		}
 	});
+});
+
+test("retry delay rejects with a null abort reason before and during the wait", async () => {
+	await expect(sleep(1_000, AbortSignal.abort(null))).rejects.toBeNull();
+	const controller = new AbortController();
+	const delay = sleep(1_000, controller.signal);
+	controller.abort(null);
+	await expect(delay).rejects.toBeNull();
 });
 
 describe("parseRetryAfter", () => {

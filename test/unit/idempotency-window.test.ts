@@ -67,6 +67,25 @@ for (const elapsed of [1, 3_600_000]) {
 	);
 }
 
+test("a malformed mutation response after the wall clock's protection window has an unknown outcome", async () => {
+	const monotonic = spyOn(performance, "now").mockReturnValue(0);
+	const wall = spyOn(Date, "now").mockReturnValue(0);
+	try {
+		const fetch = (async () => {
+			wall.mockReturnValue(3_600_000);
+			return Response.json({ Success: true });
+		}) as unknown as typeof globalThis.fetch;
+		const client = new CloudPaymentsClient({ ...credentials, fetch });
+
+		await expect(client.payments.chargeCryptogram(charge, options)).rejects.toBeInstanceOf(
+			CloudPaymentsUnknownOutcomeError,
+		);
+	} finally {
+		wall.mockRestore();
+		monotonic.mockRestore();
+	}
+});
+
 test.each([
 	["payment", { Success: true, Model: { TransactionId: 42, Status: "Completed" } }, chargePayment],
 	[
