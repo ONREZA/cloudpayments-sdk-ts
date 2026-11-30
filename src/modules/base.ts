@@ -1,5 +1,5 @@
 import type { PostOptions, RequestReplaySafety } from "../core/http.js";
-import { trackRequestState } from "../core/request-state.js";
+import { moduleReplayDeadline, trackRequestState } from "../core/request-state.js";
 import {
 	CloudPayments3DsRequiredError,
 	CloudPaymentsBusinessError,
@@ -57,7 +57,7 @@ export abstract class BaseModule {
 					url,
 					opts,
 					requestOptions.replaySafety,
-					state.replayDeadline,
+					moduleReplayDeadline(state.replayDeadline),
 				);
 			}
 			throw error;

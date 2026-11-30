@@ -46,8 +46,9 @@ describe("Semaphore", () => {
 		const controller = new AbortController();
 		const queued = sem.acquire(controller.signal);
 
-		controller.abort(new DOMException("Cancelled", "AbortError"));
-		await expect(queued).rejects.toMatchObject({ name: "AbortError" });
+		controller.abort(null);
+		await expect(queued).rejects.toBeNull();
+		await expect(sem.acquire(controller.signal)).rejects.toBeNull();
 
 		release();
 		const nextRelease = await sem.acquire();

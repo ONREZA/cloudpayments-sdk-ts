@@ -429,33 +429,49 @@ describe("CloudPaymentsHttpClient.post", () => {
 		},
 	);
 
-	test("preserves the caller abort reason after idempotency protection expires", async () => {
-		const clock = spyOn(performance, "now").mockReturnValue(0);
-		const abort = new AbortController();
-		const reason = new Error("caller cancelled");
-		try {
-			const client = new CloudPaymentsHttpClient({
-				credentials: creds,
-				fetch: mockFetch(async () => {
-					clock.mockReturnValue(3_600_000);
-					abort.abort(reason);
-					throw reason;
-				}),
-			});
-			await expect(
-				client.post(
-					"/",
-					{},
-					{
-						idempotencyKey: "payment-42",
-						signal: abort.signal,
-					},
-				),
-			).rejects.toBe(reason);
-		} finally {
-			clock.mockRestore();
-		}
+	test("preserves a pre-aborted request's null reason without sending the request", async () => {
+		let calls = 0;
+		const client = new CloudPaymentsHttpClient({
+			credentials: creds,
+			fetch: mockFetch(async () => {
+				calls++;
+				return Response.json({ Success: true });
+			}),
+		});
+
+		await expect(client.post("/", {}, { signal: AbortSignal.abort(null) })).rejects.toBeNull();
+		expect(calls).toBe(0);
 	});
+
+	test.each([new Error("caller cancelled"), null])(
+		"preserves the caller abort reason after idempotency protection expires (%s)",
+		async (reason) => {
+			const clock = spyOn(performance, "now").mockReturnValue(0);
+			const abort = new AbortController();
+			try {
+				const client = new CloudPaymentsHttpClient({
+					credentials: creds,
+					fetch: mockFetch(async () => {
+						clock.mockReturnValue(3_600_000);
+						abort.abort(reason);
+						throw new Error("fetch interrupted");
+					}),
+				});
+				await expect(
+					client.post(
+						"/",
+						{},
+						{
+							idempotencyKey: "payment-42",
+							signal: abort.signal,
+						},
+					),
+				).rejects.toBe(reason);
+			} finally {
+				clock.mockRestore();
+			}
+		},
+	);
 
 	test("keeps the timeout active while reading the response body", async () => {
 		const client = new CloudPaymentsHttpClient({
@@ -493,6 +509,36 @@ describe("CloudPaymentsHttpClient.post", () => {
 		await expect(client.post("/", {}, { idempotencyKey: "payment-42" })).rejects.toBeInstanceOf(
 			CloudPaymentsNetworkError,
 		);
+	});
+
+	test("does not resume a keyed mutation after the wall clock's protection window", async () => {
+		const monotonic = spyOn(performance, "now").mockReturnValue(0);
+		const wall = spyOn(Date, "now").mockReturnValue(0);
+		const connectionError = new Error("connection lost");
+		let calls = 0;
+		try {
+			const client = new CloudPaymentsHttpClient({
+				credentials: creds,
+				retry: { maxAttempts: 2, baseDelayMs: 0, maxDelayMs: 0 },
+				hooks: {
+					onRequest: ({ attempt }) => {
+						if (attempt === 1) wall.mockReturnValue(3_600_000);
+					},
+				},
+				fetch: mockFetch(async () => {
+					if (++calls === 1) throw connectionError;
+					return Response.json({ Success: true });
+				}),
+			});
+			await expect(client.post("/", {}, { idempotencyKey: "payment-42" })).rejects.toMatchObject({
+				name: "CloudPaymentsUnknownOutcomeError",
+				cause: { cause: connectionError },
+			});
+			expect(calls).toBe(1);
+		} finally {
+			wall.mockRestore();
+			monotonic.mockRestore();
+		}
 	});
 
 	test.each(["safe", "requires-idempotency"] as const)(

@@ -31,7 +31,13 @@ import {
 	type RetryOptions,
 	sleep,
 } from "./retry.js";
-import { getRequestState, type RequestState } from "./request-state.js";
+import {
+	createReplayDeadline,
+	getRequestState,
+	isReplayDeadlineReached,
+	type ReplayDeadline,
+	type RequestState,
+} from "./request-state.js";
 import { Semaphore } from "./semaphore.js";
 
 export interface RequestContext {
@@ -112,7 +118,6 @@ export interface PostOptions {
 }
 
 const DEFAULT_USER_AGENT = `${CP_SDK_NAME}/${CP_SDK_VERSION}`;
-const IDEMPOTENCY_WINDOW_MS = 3_600_000;
 // eslint-disable-next-line no-control-regex -- Request IDs must not contain HTTP control characters.
 const REQUEST_ID_CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
 
@@ -207,9 +212,9 @@ abstract class BaseCloudPaymentsHttpClient {
 		delete telemetryHeaders.Authorization;
 
 		let lastError: unknown = null;
-		let replayDeadline: number | undefined;
+		let replayDeadline: ReplayDeadline | undefined;
 		const checkReplayWindow = (delayMs = 0) => {
-			if (replayDeadline !== undefined && performance.now() + delayMs >= replayDeadline) {
+			if (isReplayDeadlineReached(replayDeadline, delayMs)) {
 				throw new CloudPaymentsUnknownOutcomeError(absoluteUrl, lastError);
 			}
 		};
@@ -239,9 +244,7 @@ abstract class BaseCloudPaymentsHttpClient {
 			let startedAt = Date.now();
 			try {
 				await this.#invokeHook("onRequest", () => this.#hooks.onRequest?.(reqCtx));
-				if (opts.signal?.aborted) {
-					throw opts.signal.reason ?? new DOMException("Aborted", "AbortError");
-				}
+				opts.signal?.throwIfAborted();
 				opts.signal?.addEventListener("abort", onUserAbort, { once: true });
 				timeoutHandle = setTimeout(() => {
 					timedOut = true;
@@ -250,7 +253,7 @@ abstract class BaseCloudPaymentsHttpClient {
 				startedAt = Date.now();
 				checkReplayWindow();
 				if (opts.replaySafety !== "safe" && opts.idempotencyKey) {
-					replayDeadline ??= performance.now() + IDEMPOTENCY_WINDOW_MS;
+					replayDeadline ??= createReplayDeadline();
 					if (requestState) requestState.replayDeadline = replayDeadline;
 				}
 
@@ -340,7 +343,7 @@ abstract class BaseCloudPaymentsHttpClient {
 				stopAttempt();
 				const durationMs = Date.now() - startedAt;
 				if (opts.signal?.aborted) {
-					const abortReason = opts.signal.reason ?? err;
+					const abortReason: unknown = opts.signal.reason;
 					await this.#invokeHook("onError", () =>
 						this.#hooks.onError?.({ request: reqCtx, error: abortReason, durationMs }),
 					);
@@ -411,7 +414,7 @@ abstract class BaseCloudPaymentsHttpClient {
 		cause: unknown,
 		endpoint: string,
 		opts: PostOptions,
-		replayDeadline?: number,
+		replayDeadline?: ReplayDeadline,
 	): CloudPaymentsNetworkError | CloudPaymentsUnknownOutcomeError {
 		if (this.#isUnprotectedMutation(opts, replayDeadline))
 			return new CloudPaymentsUnknownOutcomeError(endpoint, cause);
@@ -422,18 +425,17 @@ abstract class BaseCloudPaymentsHttpClient {
 		error: T,
 		endpoint: string,
 		opts: PostOptions,
-		replayDeadline?: number,
+		replayDeadline?: ReplayDeadline,
 	): T | CloudPaymentsUnknownOutcomeError {
 		return this.#isUnprotectedMutation(opts, replayDeadline)
 			? new CloudPaymentsUnknownOutcomeError(endpoint, error)
 			: error;
 	}
 
-	#isUnprotectedMutation(opts: PostOptions, replayDeadline?: number): boolean {
+	#isUnprotectedMutation(opts: PostOptions, replayDeadline?: ReplayDeadline): boolean {
 		return (
 			opts.replaySafety !== "safe" &&
-			(!opts.idempotencyKey ||
-				(replayDeadline !== undefined && performance.now() >= replayDeadline))
+			(!opts.idempotencyKey || isReplayDeadlineReached(replayDeadline))
 		);
 	}
 

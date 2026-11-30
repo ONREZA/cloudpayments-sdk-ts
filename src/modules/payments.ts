@@ -224,6 +224,7 @@ export class PaymentsModule extends BaseModule {
 	 * Async-iterator по всем страницам `listByPeriod`. Останавливается когда
 	 * очередная страница приходит пустой. Каждая итерация — один батч Transaction[],
 	 * чтобы caller сам решил collect в array или stream-process.
+	 * A supplied idempotency key applies to page 1 only. Later pages are read-only.
 	 *
 	 * @example
 	 * for await (const batch of cp.payments.iterateByPeriod({
@@ -237,9 +238,14 @@ export class PaymentsModule extends BaseModule {
 		body: Omit<PaymentsListByPeriodRequest, "PageNumber">,
 		opts?: ExecOptions,
 	): AsyncGenerator<Transaction[], void, void> {
+		const { idempotencyKey, ...readOptions } = opts ?? {};
 		let page = 1;
 		while (true) {
-			const batch = await this.listByPeriod({ ...body, PageNumber: page }, opts);
+			const pageOptions =
+				page === 1 && idempotencyKey !== undefined
+					? { ...readOptions, idempotencyKey }
+					: readOptions;
+			const batch = await this.listByPeriod({ ...body, PageNumber: page }, pageOptions);
 			if (batch.length === 0) return;
 			yield batch;
 			page++;

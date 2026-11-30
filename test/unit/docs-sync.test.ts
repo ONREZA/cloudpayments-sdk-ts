@@ -163,6 +163,20 @@ test("docs sync rolls back both sources and generated output, retries safely, an
 		);
 		expect((await run("sync")).exitCode).toBe(100);
 		expect(existsSync(report)).toBe(false);
+
+		const paymentsRaw = resolve(directory, "specs/raw.html");
+		const previousPaymentsIr = resolve(directory, "specs/ir.prev.json");
+		const previousIr = await readFile(previousPaymentsIr, "utf8");
+		await writeFile(paymentsRaw, document("CloudPayments", 3));
+		const driftCheck = await run("check-generated");
+		const rawRepair = await run("sync");
+		expect([driftCheck.exitCode, rawRepair.exitCode]).toEqual([1, 0]);
+		expect(await readFile(paymentsRaw, "utf8")).toBe(document("CloudPayments", 4));
+		expect(await readFile(previousPaymentsIr, "utf8")).toBe(previousIr);
+		expect(await readFile(report, "utf8")).not.toContain("Changed endpoint contracts");
+		expect((await run("check-generated")).exitCode).toBe(0);
+		expect((await run("sync")).exitCode).toBe(100);
+		expect(existsSync(report)).toBe(false);
 	} finally {
 		server.stop(true);
 		await rm(directory, { recursive: true, force: true });

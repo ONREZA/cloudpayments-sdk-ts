@@ -105,23 +105,26 @@ async function verifyWebhookWithSchema<T>(
 	fieldSchemas: Readonly<Record<string, WebhookFieldSchema>>,
 	validateContract = false,
 ): Promise<T> {
-	if (!input.signature) {
+	const signature = input.signature;
+	if (!signature) {
 		throw new WebhookVerificationError(
 			"Missing signature header",
 			"missing_signature",
 			"signature_verification",
 		);
 	}
-	const bodyBytes = typeof input.rawBody === "string" ? encodeUtf8(input.rawBody) : input.rawBody;
+	const rawBody = input.rawBody;
+	// Verification and parsing must use the same bytes even when the caller reuses a buffer.
+	const bodyBytes = typeof rawBody === "string" ? encodeUtf8(rawBody) : new Uint8Array(rawBody);
 	const bodyStr =
-		typeof input.rawBody === "string" ? input.rawBody : new TextDecoder("utf-8").decode(bodyBytes);
+		typeof rawBody === "string" ? rawBody : new TextDecoder("utf-8").decode(bodyBytes);
 	const contentType = normalizeContentType(input.contentType);
 	const signatureBytes =
 		input.signatureKind === "x-content-hmac" && contentType === "application/x-www-form-urlencoded"
 			? encodeUtf8(decodeFormForSignature(bodyStr))
 			: bodyBytes;
 	const expected = await hmacSha256Base64(input.apiSecret, signatureBytes);
-	if (!timingSafeEqual(expected, input.signature)) {
+	if (!timingSafeEqual(expected, signature)) {
 		throw new WebhookVerificationError(
 			"Signature mismatch",
 			"signature_mismatch",

@@ -2,7 +2,7 @@
 
 ## Требования и команды
 
-- Bun 1.4.4 из `packageManager`; CI читает ту же версию из `package.json`.
+- Bun из `packageManager`; CI читает ту же версию из `package.json`.
 - Node 24+ — поддерживаемый runtime; tooling проверяется на актуальном Node 24.
 - TypeScript 7 (`@typescript/native`) — строгая проверка исходников, тестов и tools.
   TypeScript 6 — compiler API генератора и сборка деклараций. Публичные типы
@@ -50,8 +50,9 @@ bun run verify
 командами. Для одного источника: `bun tools/scrape.ts cloudkassir` и
 `bun tools/parse.ts cloudkassir`.
 
+`gen:check` сверяет сохранённый HTML с IR и регенерирует типы для сравнения.
 Sync восстанавливает raw/IR/prev/generated при ошибке операции и удаляет stale
-report. Exit 100 означает отсутствие новых изменений. Это rollback процесса,
+report. Exit 100 означает, что raw, IR и generated не изменились. Это rollback процесса,
 не обещание crash-atomic файловой транзакции. `.prev` сохраняется для diff.
 
 Два QR image метода T-Pay/SberPay больше не описаны в текущей HTML. Их прежние
@@ -77,8 +78,9 @@ Dependencies и Actions обновляет Dependabot; `.github/dependabot.yml` 
 
 Conventional commits обязательны; scope изменений SDK — `cloudpayments-sdk`.
 Release Please обновляет версию, changelog и manifest. В 0.x breaking change
-повышает minor. Полный verify точного release tag предшествует npm trusted
-publishing OIDC с provenance. Публикация не должна зависеть только от сборки.
+повышает minor. CI проверяет коммит, на который указывает release tag, полным
+`verify`. Перед `npm publish` workflow делает checkout проверенного SHA.
+Публикация использует trusted publishing OIDC с provenance.
 
 Sync и Release Please используют GitHub App: `SYNC_APP_CLIENT_ID` и
 `SYNC_APP_PRIVATE_KEY`. Installation token ограничен `Contents: write` и
