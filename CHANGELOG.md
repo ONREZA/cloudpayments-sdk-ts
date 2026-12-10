@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/ONREZA/cloudpayments-sdk-ts/compare/v0.6.1...v0.7.0) (2026-12-10)
+
+
+### Features
+
+* **cloudpayments-sdk:** update api and transport ([#35](https://github.com/ONREZA/cloudpayments-sdk-ts/issues/35)) ([5d1bdb6](https://github.com/ONREZA/cloudpayments-sdk-ts/commit/5d1bdb635131bab0c6ffbd5e40a72c8113344b0a))
+
 ## [0.6.1](https://github.com/ONREZA/cloudpayments-sdk-ts/compare/v0.6.0...v0.6.1) (2026-11-30)
 
 
