@@ -91,7 +91,7 @@ export class KktModule extends BaseModule {
 	}
 
 	async getReceipt(body: KktGetReceiptRequest, opts?: ExecOptions): Promise<KktReceiptDetails> {
-		const env = await this.postEnvelope<KktReceiptDetails>(KKT_GET_RECEIPT_URL, body, opts, true);
+		const env = await this.readEnvelope<KktReceiptDetails>(KKT_GET_RECEIPT_URL, body, opts);
 		return requireModel(env, "CloudKassir receipt details");
 	}
 
@@ -151,11 +151,10 @@ export class KktModule extends BaseModule {
 		body: KktGetCorrectionReceiptRequest,
 		opts?: ExecOptions,
 	): Promise<KktCorrectionReceiptDetails> {
-		const env = await this.postEnvelope<KktCorrectionReceiptDetails>(
+		const env = await this.readEnvelope<KktCorrectionReceiptDetails>(
 			KKT_GET_CORRECTION_RECEIPT_URL,
 			body,
 			opts,
-			true,
 		);
 		return requireModel(env, "CloudKassir correction receipt details");
 	}
@@ -173,11 +172,10 @@ export class KktModule extends BaseModule {
 		body: KktGetCashRegisterStateRequest,
 		opts?: ExecOptions,
 	): Promise<KktCashRegisterState> {
-		const env = await this.postEnvelope<KktCashRegisterState>(
+		const env = await this.readEnvelope<KktCashRegisterState>(
 			KKT_GET_CASH_REGISTER_STATE_URL,
 			body,
 			opts,
-			true,
 		);
 		return requireModel(env, "CloudKassir cash-register state");
 	}
@@ -186,11 +184,10 @@ export class KktModule extends BaseModule {
 		body: KktListCashRegisterWarningsRequest = {},
 		opts?: ExecOptions,
 	): Promise<KktCashRegisterWarnings[]> {
-		const env = await this.postEnvelope<KktCashRegisterWarnings[]>(
+		const env = await this.readEnvelope<KktCashRegisterWarnings[]>(
 			KKT_LIST_CASH_REGISTER_WARNINGS_URL,
 			body,
 			opts,
-			true,
 		);
 		return requireModel(env, "CloudKassir cash-register warnings");
 	}
@@ -226,7 +223,7 @@ export class KktModule extends BaseModule {
 		body: KktGetReceiptStatusRequest | KktGetCorrectionReceiptStatusRequest,
 		opts?: ExecOptions,
 	): Promise<KktReceiptStatusResult> {
-		const env = await this.postEnvelope<KktReceiptStatus>(url, body, opts, true);
+		const env = await this.readEnvelope<KktReceiptStatus>(url, body, opts);
 		const status = requireModel(env, "CloudKassir receipt status");
 		if (!RECEIPT_STATUSES.has(status)) {
 			throw new CloudPaymentsSdkError(`Unsupported CloudKassir receipt status: ${String(status)}`);
@@ -234,15 +231,14 @@ export class KktModule extends BaseModule {
 		return { Status: status, Message: env.Message ?? null, Warnings: env.Warnings ?? [] };
 	}
 
-	private async postEnvelope<T>(
+	private async readEnvelope<T>(
 		url: string,
 		body: unknown,
 		opts: ExecOptions | undefined,
-		safe = false,
 	): Promise<KktEnvelope<T>> {
 		const env = await this.http.post<KktEnvelope<T>>(url, body, {
 			...opts,
-			...(safe ? { replaySafety: "safe" as const } : {}),
+			replaySafety: "safe",
 		});
 		this.unwrap(env, false, true);
 		return env;

@@ -83,6 +83,7 @@ export interface KktReceiptFiscalData {
 	SenderEmail: string | null;
 	SessionCheckNumber: string;
 	SessionNumber: string;
+	MachineNumber?: string | null;
 	SettlePlace: string | null;
 	TransactionId: number | null;
 	Type: KktReceiptType;
@@ -142,6 +143,7 @@ export interface KktCorrectionReceiptDetails {
 	RegNumber: string;
 	SessionCheckNumber: string;
 	SessionNumber: string;
+	MachineNumber?: string | null;
 }
 
 export type KktCashRegisterStatus = 1 | 2 | 3;

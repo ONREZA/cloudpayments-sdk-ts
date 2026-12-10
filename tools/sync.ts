@@ -21,7 +21,7 @@ import { readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { directorySnapshot, sameSnapshot, withRollback } from "./artifacts.js";
 import { DOCS_SOURCES, type DocsSource, type DocsSourceName } from "./docs-sources.js";
-import { type IR, parseHtml, saveIR } from "./parse.js";
+import { type Group, type IR, type Url, parseHtml, saveIR } from "./parse.js";
 import { fetchDocs, saveRaw } from "./scrape.js";
 
 const ROOT = resolve(import.meta.dir, "..");
@@ -44,24 +44,54 @@ async function generate(): Promise<void> {
 interface EndpointSummary {
 	anchor: string;
 	title: string;
-	urls: string[];
+	urls: Url[];
 	params: Array<{ name: string; type: string; required: boolean }>;
+	documentation: string;
+}
+
+function endpointDocumentation(group: Group): string {
+	const parts = [group, ...group.subgroups.filter((child) => child.urls.length === 0)];
+	return JSON.stringify(
+		parts.map(
+			({
+				anchor,
+				title,
+				description,
+				notes,
+				tables,
+				requestExamples,
+				responseExamples,
+				otherCodeBlocks,
+			}) => ({
+				anchor,
+				title,
+				description,
+				notes,
+				tables,
+				requestExamples,
+				responseExamples,
+				otherCodeBlocks,
+			}),
+		),
+	);
 }
 
 function collectEndpoints(ir: IR): EndpointSummary[] {
 	const out: EndpointSummary[] = [];
 	for (const s of ir.sections) {
 		for (const g of s.groups) {
+			const documentation = endpointDocumentation(g);
 			if (g.urls.length > 0) {
 				out.push({
 					anchor: `${s.anchor}/${g.anchor}`,
 					title: `${s.title} → ${g.title}`,
-					urls: g.urls.map((u) => u.url),
+					urls: g.urls,
 					params: g.params.map(({ name, type, required }) => ({
 						name,
 						type,
 						required,
 					})),
+					documentation,
 				});
 			}
 			for (const sg of g.subgroups) {
@@ -69,13 +99,14 @@ function collectEndpoints(ir: IR): EndpointSummary[] {
 					out.push({
 						anchor: `${s.anchor}/${g.anchor}/${sg.anchor}`,
 						title: `${s.title} → ${g.title} → ${sg.title}`,
-						urls: sg.urls.map((u) => u.url),
+						urls: sg.urls,
 						params: (sg.params.length
 							? sg.params
 							: g.params.length
 								? g.params
 								: (g.subgroups.find((child) => child.params.length)?.params ?? [])
 						).map(({ name, type, required }) => ({ name, type, required })),
+						documentation: documentation + endpointDocumentation(sg),
 					});
 				}
 			}
@@ -116,22 +147,27 @@ export async function makeSourceReport(source: DocsSource, unchanged = false): P
 
 	if (prev) {
 		const before = collectEndpoints(prev);
-		const beforeSet = new Set(before.map((e) => e.anchor));
 		const beforeByAnchor = new Map(before.map((e) => [e.anchor, e]));
 		const afterSet = new Set(current.map((e) => e.anchor));
-		const added = current.filter((e) => !beforeSet.has(e.anchor));
+		const added = current.filter((e) => !beforeByAnchor.has(e.anchor));
 		const removed = before.filter((e) => !afterSet.has(e.anchor));
-		const changed = current.filter((endpoint) => {
+		const changed: EndpointSummary[] = [];
+		const documentationChanged: EndpointSummary[] = [];
+		for (const endpoint of current) {
 			const previous = beforeByAnchor.get(endpoint.anchor);
-			return (
-				previous !== undefined &&
+			if (previous === undefined) continue;
+			if (
 				JSON.stringify([previous.urls, previous.params]) !==
-					JSON.stringify([endpoint.urls, endpoint.params])
-			);
-		});
+				JSON.stringify([endpoint.urls, endpoint.params])
+			) {
+				changed.push(endpoint);
+			} else if (previous.documentation !== endpoint.documentation) {
+				documentationChanged.push(endpoint);
+			}
+		}
 
 		if (added.length === 0 && removed.length === 0 && changed.length === 0) {
-			lines.push("**No endpoint changes.**", "");
+			lines.push("**No endpoint URL, label, or top-level parameter changes.**", "");
 		} else {
 			if (added.length > 0) {
 				lines.push("### ➕ Added endpoints", "");
@@ -152,6 +188,11 @@ export async function makeSourceReport(source: DocsSource, unchanged = false): P
 				}
 				lines.push("");
 			}
+		}
+		if (documentationChanged.length > 0) {
+			lines.push("### Changed endpoint documentation", "");
+			for (const e of documentationChanged) lines.push(`- \`${e.anchor}\` — ${e.title}`);
+			lines.push("");
 		}
 	} else {
 		lines.push(`### Endpoints (${current.length})`, "");

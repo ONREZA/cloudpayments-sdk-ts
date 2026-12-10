@@ -117,6 +117,114 @@ describe("telemetry hooks", () => {
 		expect(hookErrors).toEqual(["onResponse"]);
 	});
 
+	test("aborting a request blocked in telemetry releases its concurrency slot", async () => {
+		const abort = new AbortController();
+		abort.signal.addEventListener("abort", (event) => event.stopImmediatePropagation());
+		const hookStarted = Promise.withResolvers<void>();
+		const firstHook = Promise.withResolvers<void>();
+		const hookFailure = Promise.withResolvers<{ hook: string; error: unknown }>();
+		const errors: unknown[] = [];
+		const fetched: string[] = [];
+		const client = new CloudPaymentsHttpClient({
+			credentials: creds,
+			baseUrl: "https://x.test",
+			concurrency: 1,
+			fetch: mockFetch(async (url) => {
+				fetched.push(url);
+				return Response.json({ Success: true });
+			}),
+			hooks: {
+				onRequest: ({ url }) => {
+					if (url !== "https://x.test/first") return;
+					hookStarted.resolve();
+					return firstHook.promise;
+				},
+				onError: ({ error }) => {
+					errors.push(error);
+					return new Promise<void>(() => {});
+				},
+				onHookError: (hook, error) => hookFailure.resolve({ hook, error }),
+			},
+		});
+
+		const first = client.post("/first", {}, { signal: abort.signal });
+		await hookStarted.promise;
+		const next = client.post("/next", {});
+		const outcome = first.then(
+			(value) => ({ value }),
+			(reason: unknown) => ({ reason }),
+		);
+		abort.abort(null);
+		expect(await outcome).toEqual({ reason: null });
+		expect(await next).toEqual({ Success: true });
+		expect(errors).toEqual([null]);
+
+		const lateError = new Error("telemetry unavailable");
+		firstHook.reject(lateError);
+		const failure = await hookFailure.promise;
+		expect(failure.hook).toBe("onRequest");
+		expect(failure.error).toBe(lateError);
+		expect(fetched).toEqual(["https://x.test/next"]);
+	});
+
+	test("aborting during onError preserves the reason and skips retry", async () => {
+		const abort = new AbortController();
+		const reason = new Error("caller cancelled");
+		const hookStarted = Promise.withResolvers<void>();
+		let calls = 0;
+		const client = new CloudPaymentsHttpClient({
+			credentials: creds,
+			baseUrl: "https://x.test",
+			retry: { maxAttempts: 2, retryOnNetworkError: true, baseDelayMs: 0, maxDelayMs: 0 },
+			fetch: mockFetch(async () => {
+				calls++;
+				throw new Error("connection lost");
+			}),
+			hooks: {
+				onError: () => {
+					hookStarted.resolve();
+					return new Promise<void>(() => {});
+				},
+			},
+		});
+
+		const outcome = client
+			.post("/", {}, { replaySafety: "safe", signal: abort.signal })
+			.catch((error: unknown) => error);
+		await hookStarted.promise;
+		abort.abort(reason);
+		expect(await outcome).toBe(reason);
+		expect(calls).toBe(1);
+	});
+
+	test("fetch waits for onRequest to finish", async () => {
+		const hookStarted = Promise.withResolvers<void>();
+		const hook = Promise.withResolvers<void>();
+		const fetched: string[] = [];
+		const client = new CloudPaymentsHttpClient({
+			credentials: creds,
+			baseUrl: "https://x.test",
+			fetch: mockFetch(async (url) => {
+				fetched.push(url);
+				return Response.json({ Success: true });
+			}),
+			hooks: {
+				onRequest: () => {
+					hookStarted.resolve();
+					return hook.promise;
+				},
+			},
+		});
+
+		const request = client.post("/", {}, { signal: new AbortController().signal });
+		await hookStarted.promise;
+		await new Promise<void>((resolve) => setImmediate(resolve));
+		expect(fetched).toBeEmpty();
+		hook.resolve();
+		expect(await request).toEqual({ Success: true });
+		expect(fetched).toEqual(["https://x.test/"]);
+	});
+
 	test("slow hooks do not consume the request timeout", async () => {
 		const client = new CloudPaymentsHttpClient({
 			credentials: creds,

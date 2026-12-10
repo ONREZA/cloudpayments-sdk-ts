@@ -101,6 +101,7 @@ describe("KktModule", () => {
 				Type: "Income",
 				InvoiceId: "order-1",
 				CustomerReceipt: {
+					machineNumber: "MachineNumber123",
 					Items: [{ label: "Подписка", price: 100, quantity: 1, amount: 100, vat: 0 }],
 				},
 			},
@@ -124,6 +125,7 @@ describe("KktModule", () => {
 					Type: "Income",
 					InvoiceId: "order-1",
 					CustomerReceipt: {
+						machineNumber: "MachineNumber123",
 						Items: [{ label: "Подписка", price: 100, quantity: 1, amount: 100, vat: 0 }],
 					},
 				},

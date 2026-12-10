@@ -86,6 +86,16 @@ void client.orders.create({ Amount: 1, Description: 'Invoice', SubscriptionBehav
 void client.settings.updateNotification('Pay', { HttpMethod: 'POST', Encoding: 'UTF8', Format: 'CloudPayments' });
 void client.kkt.submitReceipt({ Inn: '7700000000', Type: 'Income', CustomerReceipt: { Items: [{ label: 'Item', price: 1, quantity: 1, amount: 1 }] } });
 void client.kkt.getReceiptStatus({ Id: 'receipt-1' });
+const receiptMachine: sdk.KktReceipt = { items: [], machineNumber: 'Machine123' };
+const correctionMachine: sdk.KktCorrectionReceiptData = {
+  OrganizationInn: '7700000000', TaxationSystem: 0, CorrectionReceiptType: 1,
+  CauseCorrection: { CorrectionDate: '2026-12-10', CorrectionNumber: null },
+  Amounts: { electronic: 1 }, MachineNumber: 'Machine123',
+};
+void client.kkt.submitReceipt({ Inn: '7700000000', Type: 'Income', CustomerReceipt: receiptMachine });
+void client.kkt.submitCorrectionReceipt({ CorrectionReceiptData: correctionMachine });
+void client.kkt.getReceipt({ Id: 'receipt-1' }).then((receipt): string | null | undefined => receipt.AdditionalData.MachineNumber);
+void client.kkt.getCorrectionReceipt({ Id: 'receipt-1' }).then((receipt): string | null | undefined => receipt.MachineNumber);
 const payout: sdk.PaymentsPayoutSbpRequest = { Amount: 1, Currency: 'RUB', Receiver: { Phone: '+71234567890' } };
 void client.payments.payoutSbp(payout);
 void client.payments.confirm({ TransactionId: 1, Amount: 1, JsonData: { cloudpayments: { CustomerReceipt: { Items: [{ label: 'Item', price: 1, quantity: 1, amount: 1, method: 0 }] } } } });

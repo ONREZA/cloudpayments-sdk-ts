@@ -118,6 +118,7 @@ export interface PostOptions {
 }
 
 const DEFAULT_USER_AGENT = `${CP_SDK_NAME}/${CP_SDK_VERSION}`;
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 // eslint-disable-next-line no-control-regex -- Request IDs must not contain HTTP control characters.
 const REQUEST_ID_CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
 
@@ -143,7 +144,8 @@ abstract class BaseCloudPaymentsHttpClient {
 			throw new RangeError("timeoutMs must be finite, positive and <= 2147483647");
 		}
 		this.#retry = mergeRetryOptions(opts.retry);
-		this.#fetch = opts.fetch ?? globalThis.fetch;
+		const fetch = opts.fetch ?? globalThis.fetch;
+		this.#fetch = fetch === globalThis.fetch ? fetch.bind(globalThis) : fetch;
 		this.#userAgent = opts.userAgent ?? DEFAULT_USER_AGENT;
 		this.#semaphore = opts.concurrency === undefined ? null : new Semaphore(opts.concurrency);
 		this.#hooks = opts.hooks ?? {};
@@ -189,9 +191,20 @@ abstract class BaseCloudPaymentsHttpClient {
 		if (payload === undefined) {
 			throw new CloudPaymentsSdkError("Request body is not JSON-serializable");
 		}
+		let abortScope: AbortController | undefined;
+		if (opts.signal) {
+			// Caller listeners may stop propagation on the original signal.
+			abortScope = new AbortController();
+			opts.signal = AbortSignal.any([opts.signal, abortScope.signal]);
+		}
 		const exec = () =>
 			this.#executeWithRetry<T>(absoluteUrl, payload, retryCfg, opts, requestState);
-		return this.#semaphore ? this.#semaphore.run(exec, opts.signal) : exec();
+		try {
+			return await (this.#semaphore ? this.#semaphore.run(exec, opts.signal) : exec());
+		} finally {
+			// Unlink the dependent signal even if the caller reuses a long-lived signal.
+			abortScope?.abort();
+		}
 	}
 
 	async #executeWithRetry<T>(
@@ -212,14 +225,19 @@ abstract class BaseCloudPaymentsHttpClient {
 		delete telemetryHeaders.Authorization;
 
 		let lastError: unknown = null;
+		let earlierAttemptUncertain = false;
 		let replayDeadline: ReplayDeadline | undefined;
-		const checkReplayWindow = (delayMs = 0) => {
+		const checkReplayWindow = (delayMs = 0, error = lastError) => {
 			if (isReplayDeadlineReached(replayDeadline, delayMs)) {
-				throw new CloudPaymentsUnknownOutcomeError(absoluteUrl, lastError);
+				if (!earlierAttemptUncertain && error instanceof CloudPaymentsRateLimitError) {
+					throw error;
+				}
+				throw new CloudPaymentsUnknownOutcomeError(absoluteUrl, error);
 			}
 		};
 		const waitBeforeRetry = async (error: unknown, delayMs: number) => {
 			lastError = error;
+			opts.signal?.throwIfAborted();
 			checkReplayWindow(delayMs);
 			await sleep(delayMs, opts.signal);
 		};
@@ -233,6 +251,7 @@ abstract class BaseCloudPaymentsHttpClient {
 			const timeoutCtrl = new AbortController();
 			const onUserAbort = () => timeoutCtrl.abort(opts.signal?.reason);
 			let timedOut = false;
+			let redirectError: CloudPaymentsNetworkError | CloudPaymentsUnknownOutcomeError | undefined;
 			let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
 			const stopAttempt = () => {
 				if (timeoutHandle !== undefined) {
@@ -243,7 +262,13 @@ abstract class BaseCloudPaymentsHttpClient {
 			};
 			let startedAt = Date.now();
 			try {
-				await this.#invokeHook("onRequest", () => this.#hooks.onRequest?.(reqCtx));
+				opts.signal?.throwIfAborted();
+				if (this.#hooks.onRequest) {
+					await waitForHook(
+						this.#invokeHook("onRequest", () => this.#hooks.onRequest?.(reqCtx)),
+						opts.signal,
+					);
+				}
 				opts.signal?.throwIfAborted();
 				opts.signal?.addEventListener("abort", onUserAbort, { once: true });
 				timeoutHandle = setTimeout(() => {
@@ -259,11 +284,27 @@ abstract class BaseCloudPaymentsHttpClient {
 
 				const res = await this.#fetch(absoluteUrl, {
 					method: "POST",
-					headers: baseHeaders,
+					headers: { ...baseHeaders },
 					body: payload,
 					signal: timeoutCtrl.signal,
-					redirect: "error",
+					redirect: "manual",
 				});
+				// Reject redirects on runtimes that only support manual or follow.
+				if (REDIRECT_STATUSES.has(res.status) || res.type === "opaqueredirect") {
+					void res.body?.cancel().catch(() => undefined);
+					const message = "CloudPayments HTTP redirect rejected";
+					const cause =
+						res.type === "opaqueredirect"
+							? new TypeError(message)
+							: new CloudPaymentsHttpError(
+									res.status,
+									res.statusText,
+									"",
+									parseRetryAfter(res.headers.get("Retry-After")),
+								);
+					redirectError = this.#networkError(message, cause, absoluteUrl, opts, replayDeadline);
+					throw redirectError;
+				}
 
 				const text = res.ok ? await res.text() : await safeText(res);
 				stopAttempt();
@@ -294,23 +335,13 @@ abstract class BaseCloudPaymentsHttpClient {
 					throw new CloudPaymentsAuthError(res.statusText, text);
 				}
 				const retryAfterMs = parseRetryAfter(res.headers.get("Retry-After"));
-				if (res.status === 429) {
-					const retryErr = new CloudPaymentsRateLimitError(res.statusText, text, retryAfterMs);
-					if (
-						retryCfg.retryableStatuses.includes(429) &&
-						attempt + 1 < retryCfg.maxAttempts &&
-						(retryAfterMs === null || retryAfterMs <= retryCfg.maxDelayMs)
-					) {
-						await waitBeforeRetry(
-							retryErr,
-							retryAfterMs ?? computeBackoffMs(attempt, retryCfg.baseDelayMs, retryCfg.maxDelayMs),
-						);
-						continue;
-					}
-					throw retryErr;
-				}
-				const httpErr = new CloudPaymentsHttpError(res.status, res.statusText, text, retryAfterMs);
-				if (res.status >= 500) {
+				const rateLimited = res.status === 429;
+				const retryable = retryCfg.retryableStatuses.includes(res.status);
+				const httpErr = rateLimited
+					? new CloudPaymentsRateLimitError(res.statusText, text, retryAfterMs)
+					: new CloudPaymentsHttpError(res.status, res.statusText, text, retryAfterMs);
+				if (rateLimited) checkReplayWindow(retryAfterMs ?? 0, httpErr);
+				if (!rateLimited && (res.status >= 500 || retryable)) {
 					const outcomeError = this.#ambiguousOutcomeError(
 						httpErr,
 						absoluteUrl,
@@ -319,24 +350,17 @@ abstract class BaseCloudPaymentsHttpClient {
 					);
 					if (outcomeError !== httpErr) throw outcomeError;
 				}
-				if (retryCfg.retryableStatuses.includes(res.status)) {
-					const outcomeError = this.#ambiguousOutcomeError(
+				if (
+					retryable &&
+					attempt + 1 < retryCfg.maxAttempts &&
+					(retryAfterMs === null || retryAfterMs <= retryCfg.maxDelayMs)
+				) {
+					earlierAttemptUncertain ||= !rateLimited;
+					await waitBeforeRetry(
 						httpErr,
-						absoluteUrl,
-						opts,
-						replayDeadline,
+						retryAfterMs ?? computeBackoffMs(attempt, retryCfg.baseDelayMs, retryCfg.maxDelayMs),
 					);
-					if (outcomeError !== httpErr) throw outcomeError;
-					if (
-						attempt + 1 < retryCfg.maxAttempts &&
-						(retryAfterMs === null || retryAfterMs <= retryCfg.maxDelayMs)
-					) {
-						await waitBeforeRetry(
-							httpErr,
-							retryAfterMs ?? computeBackoffMs(attempt, retryCfg.baseDelayMs, retryCfg.maxDelayMs),
-						);
-						continue;
-					}
+					continue;
 				}
 				throw httpErr;
 			} catch (err) {
@@ -344,54 +368,44 @@ abstract class BaseCloudPaymentsHttpClient {
 				const durationMs = Date.now() - startedAt;
 				if (opts.signal?.aborted) {
 					const abortReason: unknown = opts.signal.reason;
-					await this.#invokeHook("onError", () =>
+					void this.#invokeHook("onError", () =>
 						this.#hooks.onError?.({ request: reqCtx, error: abortReason, durationMs }),
 					);
 					throw abortReason;
 				}
-				if (timedOut || isAbortError(err)) {
-					const netErr = this.#networkError(
-						"Request timeout",
-						err,
-						absoluteUrl,
-						opts,
-						replayDeadline,
-					);
-					await this.#invokeHook("onError", () =>
-						this.#hooks.onError?.({ request: reqCtx, error: netErr, durationMs }),
-					);
-					if (retryCfg.retryOnNetworkError && attempt + 1 < retryCfg.maxAttempts) {
-						await waitBeforeRetry(
-							netErr,
-							computeBackoffMs(attempt, retryCfg.baseDelayMs, retryCfg.maxDelayMs),
-						);
-						continue;
-					}
-					throw netErr;
-				}
-				if (
+				// A stalled error body does not invalidate the HTTP status or Retry-After.
+				const terminal =
 					err instanceof CloudPaymentsHttpError ||
+					(redirectError !== undefined && err === redirectError) ||
 					err instanceof CloudPaymentsSdkError ||
-					err instanceof CloudPaymentsUnknownOutcomeError
-				) {
-					await this.#invokeHook("onError", () =>
-						this.#hooks.onError?.({ request: reqCtx, error: err, durationMs }),
+					err instanceof CloudPaymentsUnknownOutcomeError;
+				const error = terminal
+					? err
+					: this.#networkError(
+							timedOut || isAbortError(err) ? "Request timeout" : "Network error",
+							err,
+							absoluteUrl,
+							opts,
+							replayDeadline,
+						);
+				if (this.#hooks.onError) {
+					await waitForHook(
+						this.#invokeHook("onError", () =>
+							this.#hooks.onError?.({ request: reqCtx, error, durationMs }),
+						),
+						opts.signal,
 					);
-					throw err;
+					opts.signal?.throwIfAborted();
 				}
-				// fetch throw (network, DNS, …)
-				const netErr = this.#networkError("Network error", err, absoluteUrl, opts, replayDeadline);
-				await this.#invokeHook("onError", () =>
-					this.#hooks.onError?.({ request: reqCtx, error: netErr, durationMs }),
-				);
-				if (retryCfg.retryOnNetworkError && attempt + 1 < retryCfg.maxAttempts) {
+				if (!terminal && retryCfg.retryOnNetworkError && attempt + 1 < retryCfg.maxAttempts) {
+					earlierAttemptUncertain = true;
 					await waitBeforeRetry(
-						netErr,
+						error,
 						computeBackoffMs(attempt, retryCfg.baseDelayMs, retryCfg.maxDelayMs),
 					);
 					continue;
 				}
-				throw netErr;
+				throw error;
 			} finally {
 				stopAttempt();
 			}
@@ -467,6 +481,20 @@ export class CloudPaymentsHttpClient extends BaseCloudPaymentsHttpClient {
 export class CloudPaymentsPublicHttpClient extends BaseCloudPaymentsHttpClient {
 	constructor(opts: PublicHttpClientOptions = {}) {
 		super(opts);
+	}
+}
+
+async function waitForHook(completion: Promise<void>, signal?: AbortSignal): Promise<void> {
+	if (!signal) return completion;
+	if (signal.aborted) return;
+	// The hook may finish later. Its own handler still reports any failure.
+	const aborted = Promise.withResolvers<void>();
+	const onAbort = () => aborted.resolve();
+	signal.addEventListener("abort", onAbort, { once: true });
+	try {
+		await Promise.race([completion, aborted.promise]);
+	} finally {
+		signal.removeEventListener("abort", onAbort);
 	}
 }
 

@@ -75,6 +75,27 @@ export function isAbortError(err: unknown): boolean {
 	return name === "AbortError";
 }
 
+const ASCTIME_DATE = /^[A-Za-z]{3} [A-Za-z]{3} [ \d]\d \d{2}:\d{2}:\d{2} \d{4}$/;
+const RFC_850_YEAR = /-(\d{2})(?= \d{2}:\d{2}:\d{2} GMT$)/;
+const HTTP_LEAP_SECOND = /(\d{2}:\d{2}):60(?= (?:GMT|\d{4})$)/;
+
+function parseHttpDate(rawValue: string, now: number): number {
+	const value = rawValue.replace(HTTP_LEAP_SECOND, "$1:59");
+	const adjustmentMs = value === rawValue ? 0 : 1000;
+	const parse = (input: string) => Date.parse(input) + adjustmentMs;
+	if (ASCTIME_DATE.test(value)) return parse(`${value} GMT`);
+	const shortYear = RFC_850_YEAR.exec(value)?.[1];
+	if (shortYear === undefined) return parse(value);
+
+	// RFC 9110 uses a rolling 50-year cutoff for two-digit HTTP years.
+	const cutoff = new Date(now);
+	const cutoffYear = cutoff.getUTCFullYear() + 50;
+	cutoff.setUTCFullYear(cutoffYear);
+	const year = Math.floor(cutoffYear / 100) * 100 + Number(shortYear);
+	const date = parse(value.replace(RFC_850_YEAR, `-${year}`));
+	return date > cutoff.getTime() ? parse(value.replace(RFC_850_YEAR, `-${year - 100}`)) : date;
+}
+
 /**
  * Парсит заголовок Retry-After. Возвращает задержку в мс или null, если
  * заголовок невалидный или отсутствует. Поддерживает числовую форму
@@ -84,7 +105,8 @@ export function parseRetryAfter(header: string | null): number | null {
 	if (!header) return null;
 	const trimmed = header.trim();
 	if (/^\d+$/.test(trimmed)) return Number.parseInt(trimmed, 10) * 1000;
-	const date = Date.parse(trimmed);
+	const now = Date.now();
+	const date = parseHttpDate(trimmed, now);
 	if (Number.isNaN(date)) return null;
-	return Math.max(0, date - Date.now());
+	return Math.max(0, date - now);
 }

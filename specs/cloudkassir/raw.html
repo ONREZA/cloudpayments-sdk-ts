@@ -407,6 +407,9 @@
                <li>
                <a href="#primer-zaprosa" class="toc-h3 toc-link" data-title="Пример запроса">Пример запроса</a>
 </li>
+               <li>
+               <a href="#otvet-na-zapros" class="toc-h3 toc-link" data-title="Ответ на запрос">Ответ на запрос</a>
+</li>
 </ul>
                   </li>
                   <li>
@@ -1163,6 +1166,12 @@ https://api.cloudpayments.ru/kkt/receipt</p>
 <td style="text-align: left">Часовая зона места расчета, тег ОФД 1011. Принимает значение от 1 до 11, (значения RTZ из справочника <a href="#kody-vremennyh-zon">Коды временных зон</a>)</td>
 </tr>
 <tr>
+<td style="text-align: left">MachineNumber</td>
+<td style="text-align: left">Строка</td>
+<td style="text-align: left">Необязательный</td>
+<td style="text-align: left">Номер автоматического устройства расчётов (АУР). До 20 символов. Может содержать цифры, латинские или русские буквы, знаки препинания.</td>
+</tr>
+<tr>
 <td style="text-align: left">NonCashPayments</td>
 <td style="text-align: left">Массив объектов</td>
 <td style="text-align: left">Необязательный</td>
@@ -1730,7 +1739,7 @@ https://api.cloudpayments.ru/kkt/receipt</p>
 </tr>
 <tr>
 <td>31</td>
-<td>SquareDecimetre, Квадратный сантиметр</td>
+<td>SquareDecimetre, Квадратный дециметр</td>
 </tr>
 <tr>
 <td>32</td>
@@ -2166,6 +2175,7 @@ https://api.cloudpayments.ru/kkt/receipt</p>
     <span class="p">},</span>
     <span class="nl">"isInternetPayment":</span> <span class="k">true</span><span class="p">,</span> <span class="err">//тег</span><span class="m">-1125</span> <span class="err">признак</span> <span class="err">интернет</span> <span class="err">оплаты</span>
     <span class="nl">"russiaTimeZone":</span> <span class="m">2</span><span class="p">,</span> <span class="err">//тег</span><span class="m">-1011</span> <span class="err">часовая</span> <span class="err">зона</span> <span class="err">места</span> <span class="err">расчета</span>
+    <span class="nl">"machineNumber":</span> <span class="s">"MachineNumber123"</span><span class="p">,</span> <span class="err">//номер</span> <span class="err">автоматического</span> <span class="err">устройства</span> <span class="err">расчетов</span> <span class="p">(</span><span class="err">АУР</span><span class="p">)</span>
     <span class="nl">"nonCashPayments":</span> <span class="p">[{</span> <span class="err">//тег</span><span class="m">-1234</span> <span class="err">сведения</span> <span class="err">об</span> <span class="err">оплате</span> <span class="err">безналичными</span> 
       <span class="nl">"amount":</span> <span class="m">5</span><span class="p">,</span> <span class="err">//тег</span><span class="m">-1082</span> <span class="err">сумма</span> <span class="err">безналичной</span> <span class="err">оплаты</span>
       <span class="nl">"paymentMethod":</span> <span class="m">1</span><span class="p">,</span> <span class="err">//тег</span><span class="m">-1236</span> <span class="err">признак</span> <span class="err">способа</span> <span class="err">оплаты</span> <span class="err">безналичными</span>
@@ -2414,6 +2424,7 @@ https://api.cloudpayments.ru/kkt/receipt/get</p>
             <span class="nl">"SenderEmail":</span> <span class="s">"sender@email.com"</span><span class="p">,</span>
             <span class="nl">"SessionCheckNumber":</span> <span class="s">"12223"</span><span class="p">,</span>
             <span class="nl">"SessionNumber":</span> <span class="s">"1"</span><span class="p">,</span>
+            <span class="nl">"MachineNumber":</span> <span class="s">"MachineNumber123"</span><span class="p">,</span>
             <span class="nl">"SettlePlace":</span> <span class="s">"117342, Москва, ул. Бутлерова, 17Б"</span><span class="p">,</span>
             <span class="nl">"TransactionId":</span> <span class="m">14442</span><span class="p">,</span>
             <span class="nl">"Type":</span> <span class="s">"Income"</span><span class="p">,</span>
@@ -2875,6 +2886,12 @@ https://api.cloudpayments.ru/kkt/correction-receipt</p>
 <td>Необязательный</td>
 <td>Часовая зона места расчета, тег ОФД 1011. Принимает значение от 1 до 11, (значения RTZ из справочника <a href="#kody-vremennyh-zon">Коды временных зон</a>)</td>
 </tr>
+<tr>
+<td>MachineNumber</td>
+<td>Строка</td>
+<td>Необязательный</td>
+<td>Номер автоматического устройства расчётов (АУР). До 20 символов. Может содержать цифры, латинские или русские буквы, знаки препинания.</td>
+</tr>
 </tbody></table>
 <h3 id='causecorrection'>CauseCorrection</h3>
 <p>Основание для коррекции</p>
@@ -3041,8 +3058,112 @@ https://api.cloudpayments.ru/kkt/correction-receipt</p>
             <span class="dl">"</span><span class="s2">provision</span><span class="dl">"</span><span class="p">:</span> <span class="mi">0</span>
         <span class="p">},</span>
         <span class="dl">"</span><span class="s2">isInternetPayment</span><span class="dl">"</span><span class="p">:</span> <span class="kc">true</span><span class="p">,</span> <span class="c1">//тег-1125 признак интернет оплаты</span>
-        <span class="dl">"</span><span class="s2">russiaTimeZone</span><span class="dl">"</span><span class="p">:</span> <span class="mi">11</span> <span class="c1">//тег-1011 часовая зона места расчета  </span>
+        <span class="dl">"</span><span class="s2">russiaTimeZone</span><span class="dl">"</span><span class="p">:</span> <span class="mi">11</span><span class="p">,</span> <span class="c1">//тег-1011 часовая зона места расчета</span>
+        <span class="dl">"</span><span class="s2">machineNumber</span><span class="dl">"</span><span class="p">:</span> <span class="dl">"</span><span class="s2">MachineNumber123</span><span class="dl">"</span> <span class="c1">//номер автоматического устройства расчетов (АУР)</span>
     <span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div><h3 id='otvet-na-zapros'>Ответ на запрос</h3>
+<p>Метод возвращает HTTP-код <code>200</code> для всех перечисленных сценариев. В ответе могут присутствовать следующие поля:</p>
+
+<table><thead>
+<tr>
+<th>Параметр</th>
+<th>Формат</th>
+<th>Применение</th>
+<th>Описание</th>
+</tr>
+</thead><tbody>
+<tr>
+<td>Success</td>
+<td>Булевый</td>
+<td>Обязательный</td>
+<td>Результат постановки чека в очередь</td>
+</tr>
+<tr>
+<td>Message</td>
+<td>Строка</td>
+<td>Обязательный</td>
+<td><code>Queued</code> или текст ошибки</td>
+</tr>
+<tr>
+<td>Warning</td>
+<td>Строка / null</td>
+<td>Необязательный</td>
+<td>Предупреждение</td>
+</tr>
+<tr>
+<td>WarningCodes</td>
+<td>Массив / null</td>
+<td>Необязательный</td>
+<td>Коды предупреждений</td>
+</tr>
+<tr>
+<td>Model</td>
+<td>Объект</td>
+<td>Необязательный</td>
+<td>Данные поставленного или сохранённого чека</td>
+</tr>
+<tr>
+<td>Model.Id</td>
+<td>Строка</td>
+<td>Необязательный</td>
+<td>Идентификатор чека</td>
+</tr>
+<tr>
+<td>Model.ErrorCode</td>
+<td>Целое число</td>
+<td>Необязательный</td>
+<td>Код ошибки</td>
+</tr>
+<tr>
+<td>Model.ReceiptLocalUrl</td>
+<td>Строка / null</td>
+<td>Необязательный</td>
+<td>Ссылка на чек в <code>receipts.ru</code></td>
+</tr>
+</tbody></table>
+
+<p><strong>Пример ответа:</strong> <em>запрос принят успешно:</em></p>
+<div class="highlight"><pre class="highlight javascript"><code><span class="p">{</span>
+    <span class="dl">"</span><span class="s2">Success</span><span class="dl">"</span><span class="p">:</span> <span class="kc">true</span><span class="p">,</span>
+    <span class="dl">"</span><span class="s2">Message</span><span class="dl">"</span><span class="p">:</span> <span class="dl">"</span><span class="s2">Queued</span><span class="dl">"</span><span class="p">,</span>
+    <span class="dl">"</span><span class="s2">Warning</span><span class="dl">"</span><span class="p">:</span> <span class="kc">null</span><span class="p">,</span>
+    <span class="dl">"</span><span class="s2">WarningCodes</span><span class="dl">"</span><span class="p">:</span> <span class="kc">null</span><span class="p">,</span>
+    <span class="dl">"</span><span class="s2">Model</span><span class="dl">"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="dl">"</span><span class="s2">Id</span><span class="dl">"</span><span class="p">:</span> <span class="dl">"</span><span class="s2">17b6899c89af4486b954ba584af8c4ae</span><span class="dl">"</span><span class="p">,</span>
+        <span class="dl">"</span><span class="s2">ErrorCode</span><span class="dl">"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="dl">"</span><span class="s2">ReceiptLocalUrl</span><span class="dl">"</span><span class="p">:</span> <span class="kc">null</span>
+    <span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><strong>Пример ответа:</strong> <em>ошибка первичной валидации:</em></p>
+<div class="highlight"><pre class="highlight javascript"><code><span class="p">{</span>
+    <span class="dl">"</span><span class="s2">Success</span><span class="dl">"</span><span class="p">:</span> <span class="kc">false</span><span class="p">,</span>
+    <span class="dl">"</span><span class="s2">Message</span><span class="dl">"</span><span class="p">:</span> <span class="dl">"</span><span class="s2">Блок данных коррекции не может быть пустым</span><span class="dl">"</span><span class="p">,</span>
+    <span class="dl">"</span><span class="s2">Warning</span><span class="dl">"</span><span class="p">:</span> <span class="kc">null</span><span class="p">,</span>
+    <span class="dl">"</span><span class="s2">WarningCodes</span><span class="dl">"</span><span class="p">:</span> <span class="kc">null</span><span class="p">,</span>
+    <span class="dl">"</span><span class="s2">Model</span><span class="dl">"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="dl">"</span><span class="s2">ErrorCode</span><span class="dl">"</span><span class="p">:</span> <span class="mi">26</span>
+    <span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><strong>Пример ответа:</strong> <em>ошибка бизнес-валидации с сохранением записи:</em></p>
+<div class="highlight"><pre class="highlight javascript"><code><span class="p">{</span>
+    <span class="dl">"</span><span class="s2">Success</span><span class="dl">"</span><span class="p">:</span> <span class="kc">false</span><span class="p">,</span>
+    <span class="dl">"</span><span class="s2">Message</span><span class="dl">"</span><span class="p">:</span> <span class="dl">"</span><span class="s2">Нет ни одной подходящей кассы для организации с ИНН 7701234567</span><span class="dl">"</span><span class="p">,</span>
+    <span class="dl">"</span><span class="s2">Warning</span><span class="dl">"</span><span class="p">:</span> <span class="kc">null</span><span class="p">,</span>
+    <span class="dl">"</span><span class="s2">WarningCodes</span><span class="dl">"</span><span class="p">:</span> <span class="kc">null</span><span class="p">,</span>
+    <span class="dl">"</span><span class="s2">Model</span><span class="dl">"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="dl">"</span><span class="s2">Id</span><span class="dl">"</span><span class="p">:</span> <span class="dl">"</span><span class="s2">correction123</span><span class="dl">"</span><span class="p">,</span>
+        <span class="dl">"</span><span class="s2">ErrorCode</span><span class="dl">"</span><span class="p">:</span> <span class="mi">15</span><span class="p">,</span>
+        <span class="dl">"</span><span class="s2">ReceiptLocalUrl</span><span class="dl">"</span><span class="p">:</span> <span class="kc">null</span>
+    <span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><strong>Пример ответа:</strong> <em>ошибка авторизации:</em></p>
+<div class="highlight"><pre class="highlight javascript"><code><span class="p">{</span>
+    <span class="dl">"</span><span class="s2">Success</span><span class="dl">"</span><span class="p">:</span> <span class="kc">false</span><span class="p">,</span>
+    <span class="dl">"</span><span class="s2">Message</span><span class="dl">"</span><span class="p">:</span> <span class="dl">"</span><span class="s2">Доступ запрещен</span><span class="dl">"</span>
 <span class="p">}</span>
 </code></pre></div><h2 id='zapros-statusa-cheka-korrektsii'>Запрос статуса чека коррекции</h2>
 <p>Метод получения статуса чека.</p>
@@ -3181,7 +3302,8 @@ https://api.cloudpayments.ru/kkt/correction-receipt/get</p>
         <span class="dl">"</span><span class="s2">OrganizationInn</span><span class="dl">"</span><span class="p">:</span> <span class="dl">"</span><span class="s2">7708806062</span><span class="dl">"</span><span class="p">,</span>
         <span class="dl">"</span><span class="s2">RegNumber</span><span class="dl">"</span><span class="p">:</span> <span class="dl">"</span><span class="s2">0000000480013321</span><span class="dl">"</span><span class="p">,</span>
         <span class="dl">"</span><span class="s2">SessionCheckNumber</span><span class="dl">"</span><span class="p">:</span> <span class="dl">"</span><span class="s2">3</span><span class="dl">"</span><span class="p">,</span>
-        <span class="dl">"</span><span class="s2">SessionNumber</span><span class="dl">"</span><span class="p">:</span> <span class="dl">"</span><span class="s2">13</span><span class="dl">"</span>
+        <span class="dl">"</span><span class="s2">SessionNumber</span><span class="dl">"</span><span class="p">:</span> <span class="dl">"</span><span class="s2">13</span><span class="dl">"</span><span class="p">,</span>
+        <span class="dl">"</span><span class="s2">MachineNumber</span><span class="dl">"</span><span class="p">:</span> <span class="dl">"</span><span class="s2">MachineNumber123</span><span class="dl">"</span>
     <span class="p">},</span>
     <span class="dl">"</span><span class="s2">InnerResult</span><span class="dl">"</span><span class="p">:</span> <span class="kc">null</span><span class="p">,</span>
     <span class="dl">"</span><span class="s2">Success</span><span class="dl">"</span><span class="p">:</span> <span class="kc">true</span><span class="p">,</span>
