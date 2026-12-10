@@ -81,12 +81,65 @@ describe("CloudPaymentsHttpClient.post", () => {
 		);
 		expect(res.Success).toBe(true);
 		expect(captured.init?.method).toBe("POST");
-		expect(captured.init?.redirect).toBe("error");
 		const headers = captured.init?.headers as Record<string, string>;
 		expect(headers.Authorization).toMatch(/^Basic /);
 		expect(headers["Content-Type"]).toBe("application/json");
 		expect(JSON.parse(captured.init?.body as string)).toEqual(body);
 	});
+
+	test.each(["default", "explicit"])(
+		"binds %s native fetch to the runtime global",
+		async (mode) => {
+			const nativeFetch = async function (this: typeof globalThis) {
+				if (this !== globalThis) throw new TypeError("Illegal invocation");
+				return Response.json({ Success: true });
+			};
+			const fetch = spyOn(globalThis, "fetch").mockImplementation(
+				Object.assign(nativeFetch, { preconnect: globalThis.fetch.preconnect }),
+			);
+			try {
+				const client = new CloudPaymentsHttpClient({
+					credentials: creds,
+					retry: { maxAttempts: 1 },
+					...(mode === "explicit" ? { fetch: globalThis.fetch } : {}),
+				});
+				await expect(client.post("/", {})).resolves.toEqual({ Success: true });
+			} finally {
+				fetch.mockRestore();
+			}
+		},
+	);
+
+	test.each([
+		{ replaySafety: "safe", name: "CloudPaymentsNetworkError" },
+		{ replaySafety: "requires-idempotency", name: "CloudPaymentsUnknownOutcomeError" },
+	] as const)(
+		"rejects an HTTP redirect as $name without following or retrying",
+		async (scenario) => {
+			const requests: RequestInit[] = [];
+			const client = new CloudPaymentsHttpClient({
+				credentials: creds,
+				retry: { maxAttempts: 2, baseDelayMs: 0, maxDelayMs: 0 },
+				fetch: mockFetch(async (_url, init) => {
+					requests.push(init);
+					if (requests.length > 1) return Response.json({ Success: true });
+					return new Response("redirect", {
+						status: 307,
+						headers: { Location: "https://redirect.example/", "Retry-After": "3600" },
+					});
+				}),
+			});
+
+			await expect(
+				client.post("/", {}, { replaySafety: scenario.replaySafety }),
+			).rejects.toMatchObject({
+				name: scenario.name,
+				cause: { status: 307, retryAfterMs: 3_600_000 },
+			});
+			expect(requests).toHaveLength(1);
+			expect(requests[0]?.redirect).toBe("manual");
+		},
+	);
 
 	test("passes X-Request-ID when idempotencyKey set", async () => {
 		let capturedHeaders: Record<string, string> = {};
@@ -100,6 +153,68 @@ describe("CloudPaymentsHttpClient.post", () => {
 		});
 		await client.post("https://api.cloudpayments.ru/test", {}, { idempotencyKey: "abc-123" });
 		expect(capturedHeaders["X-Request-ID"]).toBe("abc-123");
+	});
+
+	test("rebuilds the dispatched headers from the original values on every retry", async () => {
+		const keys: Array<string | null> = [];
+		const client = new CloudPaymentsHttpClient({
+			credentials: creds,
+			retry: { maxAttempts: 2, baseDelayMs: 0, maxDelayMs: 0 },
+			fetch: mockFetch(async (_url, init) => {
+				keys.push(new Headers(init.headers).get("X-Request-ID"));
+				if (keys.length === 2) return Response.json({ Success: true });
+				delete (init.headers as Record<string, string>)["X-Request-ID"];
+				return new Response("retry", { status: 503 });
+			}),
+		});
+
+		await expect(client.post("/", {}, { idempotencyKey: "payment-42" })).resolves.toEqual({
+			Success: true,
+		});
+		expect(keys).toEqual(["payment-42", "payment-42"]);
+	});
+
+	test("preserves abort reason when the replay deadline expires in onError", async () => {
+		const clock = spyOn(performance, "now").mockReturnValue(0);
+		const abort = new AbortController();
+		let calls = 0;
+		try {
+			const client = new CloudPaymentsHttpClient({
+				credentials: creds,
+				fetch: mockFetch(async () => {
+					calls++;
+					throw new Error("Connection lost");
+				}),
+				hooks: {
+					onError: () => {
+						clock.mockReturnValue(3_600_000);
+						abort.abort(null);
+					},
+				},
+			});
+			await expect(
+				client.post("/", {}, { idempotencyKey: "payment-42", signal: abort.signal }),
+			).rejects.toBeNull();
+			expect(calls).toBe(1);
+		} finally {
+			clock.mockRestore();
+		}
+	});
+
+	test("still retries a network error thrown by custom fetch on a safe request", async () => {
+		let calls = 0;
+		const client = new CloudPaymentsHttpClient({
+			credentials: creds,
+			retry: { maxAttempts: 2, baseDelayMs: 0, maxDelayMs: 0 },
+			fetch: mockFetch(async () => {
+				if (++calls === 1) throw new CloudPaymentsNetworkError("Connection lost", null);
+				return Response.json({ Success: true });
+			}),
+		});
+		await expect(client.post("/", {}, { replaySafety: "safe" })).resolves.toEqual({
+			Success: true,
+		});
+		expect(calls).toBe(2);
 	});
 
 	test.each([
@@ -278,6 +393,40 @@ describe("CloudPaymentsHttpClient.post", () => {
 			timer.mockRestore();
 		}
 	});
+
+	test.each([429, 503])(
+		"preserves HTTP %d Retry-After when reading the error body times out",
+		async (status) => {
+			let calls = 0;
+			const client = new CloudPaymentsHttpClient({
+				credentials: creds,
+				timeoutMs: 1,
+				retry: { maxAttempts: 2, baseDelayMs: 0, maxDelayMs: 0 },
+				fetch: mockFetch(async (_url, init) => {
+					if (++calls > 1) return Response.json({ Success: true });
+					return new Response(
+						new ReadableStream({
+							start(controller) {
+								init.signal?.addEventListener(
+									"abort",
+									() => controller.error(init.signal?.reason),
+									{ once: true },
+								);
+							},
+						}),
+						{ status, headers: { "Retry-After": "3600" } },
+					);
+				}),
+			});
+
+			await expect(client.post("/", {}, { replaySafety: "safe" })).rejects.toMatchObject({
+				status,
+				retryAfterMs: 3_600_000,
+			});
+			expect(calls).toBe(1);
+		},
+	);
+
 	test("a mutation 503 retains unknown outcome with the server delay as its cause", async () => {
 		const client = new CloudPaymentsHttpClient({
 			credentials: creds,
@@ -395,6 +544,79 @@ describe("CloudPaymentsHttpClient.post", () => {
 			client.post("/", {}, { idempotencyKey: "payment-42", signal: AbortSignal.timeout(10) }),
 		).rejects.toMatchObject({ status: 429, retryAfterMs: 3_600_000 });
 		expect(calls).toBe(1);
+	});
+
+	test.each([
+		{
+			name: "expired window after an intermediate 429",
+			prior: ["network", 429],
+			elapsed: 3_600_000,
+			seconds: 0,
+			maxAttempts: 3,
+			maxDelayMs: 1_000,
+			unknown: true,
+		},
+		{
+			name: "Retry-After above the budget reaches the window boundary",
+			prior: [503],
+			elapsed: 3_599_000,
+			seconds: 1,
+			maxAttempts: 3,
+			maxDelayMs: 0,
+			unknown: true,
+		},
+		{
+			name: "Retry-After still fits inside the window",
+			prior: ["network"],
+			elapsed: 3_598_999,
+			seconds: 1,
+			maxAttempts: 2,
+			maxDelayMs: 1_000,
+			unknown: false,
+		},
+		{
+			name: "all attempts were refused",
+			prior: [429],
+			elapsed: 3_599_000,
+			seconds: 1,
+			maxAttempts: 3,
+			maxDelayMs: 1_000,
+			unknown: false,
+		},
+	] as const)("classifies the final 429 with $name", async (scenario) => {
+		const clock = spyOn(performance, "now").mockReturnValue(0);
+		let calls = 0;
+		try {
+			const client = new CloudPaymentsHttpClient({
+				credentials: creds,
+				retry: {
+					maxAttempts: scenario.maxAttempts,
+					baseDelayMs: 0,
+					maxDelayMs: scenario.maxDelayMs,
+				},
+				fetch: mockFetch(async () => {
+					const prior = scenario.prior[calls++];
+					if (prior === "network") throw new Error("Response lost");
+					if (prior !== undefined) return new Response("prior failure", { status: prior });
+					clock.mockReturnValue(scenario.elapsed);
+					return new Response("limited", {
+						status: 429,
+						headers: { "Retry-After": String(scenario.seconds) },
+					});
+				}),
+			});
+			const refusal = {
+				name: "CloudPaymentsRateLimitError",
+				status: 429,
+				retryAfterMs: scenario.seconds * 1000,
+			};
+			await expect(client.post("/", {}, { idempotencyKey: "payment-42" })).rejects.toMatchObject(
+				scenario.unknown ? { name: "CloudPaymentsUnknownOutcomeError", cause: refusal } : refusal,
+			);
+			expect(calls).toBe(scenario.prior.length + 1);
+		} finally {
+			clock.mockRestore();
+		}
 	});
 
 	test.each(["network", "body", "json", "http"] as const)(

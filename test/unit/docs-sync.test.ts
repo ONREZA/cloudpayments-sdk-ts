@@ -153,7 +153,7 @@ test("docs sync rolls back both sources and generated output, retries safely, an
 		const nextReport = await readFile(report, "utf8");
 		const [paymentsReport, kassirReport] = nextReport.split("## CloudKassir docs sync");
 		expect(paymentsReport).toContain("Changed endpoint contracts");
-		expect(kassirReport).toContain("**No endpoint changes.**");
+		expect(kassirReport).toContain("**No endpoint URL, label, or top-level parameter changes.**");
 		expect(kassirReport).not.toContain("Changed endpoint contracts");
 		expect(await readFile(resolve(directory, "specs/cloudkassir/raw.prev.html"), "utf8")).toBe(
 			document("CloudKassir", 2),

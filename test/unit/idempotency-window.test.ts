@@ -40,6 +40,11 @@ const malformed: Array<[string, unknown, Invoke]> = [
 		chargePayment,
 	],
 	["missing Dolyame Link", { Success: true, Model: { TransactionId: 42 } }, createLink],
+	[
+		"non-string Dolyame Link",
+		{ Success: true, Model: { TransactionId: 42 }, ExtensionData: { Link: 42 } },
+		createLink,
+	],
 	["invalid Dolyame envelope", { Success: "true" }, createLink],
 	["missing receipt Id", { Success: true, Model: {} }, submitReceipt],
 	["invalid receipt envelope", { Success: "true" }, submitReceipt],

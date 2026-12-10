@@ -15,4 +15,4 @@ export const CP_DOCS_URL = "https://developers.cloudpayments.ru" as const;
 export const CLOUDKASSIR_DOCS_URL = "https://developers.cloudkassir.ru" as const;
 
 export const CP_SDK_DOCS_SHA256 = "4cf1d675db8eb7b970a85b68063f37723d492895d03e9ca9624ace61adf285c2" as const;
-export const CLOUDKASSIR_SDK_DOCS_SHA256 = "805ff1cae528db59fab180ed013d5bc568042619194bda08fe6ebd2eb7938f8b" as const;
+export const CLOUDKASSIR_SDK_DOCS_SHA256 = "0b3cfbcc17355797c895edbff9404a207a9b1c7c0d97c28e650ce1f1d619d00b" as const;

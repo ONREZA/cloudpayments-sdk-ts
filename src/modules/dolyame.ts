@@ -41,9 +41,14 @@ export class DolyameModule extends BaseModule {
 			body,
 			requestOptions,
 		);
-		let model: DolyameWireModel;
 		try {
-			model = this.unwrap(env, false);
+			const model = this.unwrap(env, false);
+			const link = env.ExtensionData?.Link ?? model.ExtensionData?.Link;
+			if (typeof link !== "string" || !link.trim()) {
+				throw new CloudPaymentsSdkError("CloudPayments Dolyame response has no payment Link");
+			}
+			const { ExtensionData: _extensionData, ...payment } = model;
+			return { ...payment, Link: link };
 		} catch (error) {
 			if (error instanceof CloudPaymentsSdkError) {
 				this.throwContractError(
@@ -56,17 +61,5 @@ export class DolyameModule extends BaseModule {
 			}
 			throw error;
 		}
-		const link = env.ExtensionData?.Link ?? model.ExtensionData?.Link;
-		if (!link) {
-			this.throwContractError(
-				new CloudPaymentsSdkError("CloudPayments Dolyame response has no payment Link"),
-				DOLYAME_CREATE_PAYMENT_LINK_URL,
-				opts,
-				"requires-idempotency",
-				moduleReplayDeadline(state.replayDeadline),
-			);
-		}
-		const { ExtensionData: _extensionData, ...payment } = model;
-		return { ...payment, Link: link };
 	}
 }

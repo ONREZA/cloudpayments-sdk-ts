@@ -1,8 +1,8 @@
 {
   "source": {
     "url": "https://developers.cloudkassir.ru/",
-    "htmlSha256": "805ff1cae528db59fab180ed013d5bc568042619194bda08fe6ebd2eb7938f8b",
-    "htmlSize": 200526
+    "htmlSha256": "0b3cfbcc17355797c895edbff9404a207a9b1c7c0d97c28e650ce1f1d619d00b",
+    "htmlSize": 208541
   },
   "sections": [
     {
@@ -775,6 +775,12 @@
                   "description": "Часовая зона места расчета, тег ОФД 1011. Принимает значение от 1 до 11, (значения RTZ из справочника [Коды временных зон](#kody-vremennyh-zon))"
                 },
                 {
+                  "name": "MachineNumber",
+                  "type": "Строка",
+                  "required": false,
+                  "description": "Номер автоматического устройства расчётов (АУР). До 20 символов. Может содержать цифры, латинские или русские буквы, знаки препинания."
+                },
+                {
                   "name": "NonCashPayments",
                   "type": "Массив объектов",
                   "required": false,
@@ -927,6 +933,12 @@
                       "Формат": "Число",
                       "Применение": "Необязательный",
                       "Описание": "Часовая зона места расчета, тег ОФД 1011. Принимает значение от 1 до 11, (значения RTZ из справочника [Коды временных зон](#kody-vremennyh-zon))"
+                    },
+                    {
+                      "Параметр": "MachineNumber",
+                      "Формат": "Строка",
+                      "Применение": "Необязательный",
+                      "Описание": "Номер автоматического устройства расчётов (АУР). До 20 символов. Может содержать цифры, латинские или русские буквы, знаки препинания."
                     },
                     {
                       "Параметр": "NonCashPayments",
@@ -1470,7 +1482,7 @@
                     },
                     {
                       "Код": "31",
-                      "Описание": "SquareDecimetre, Квадратный сантиметр"
+                      "Описание": "SquareDecimetre, Квадратный дециметр"
                     },
                     {
                       "Код": "32",
@@ -1827,7 +1839,7 @@
                 {
                   "label": "",
                   "language": "json",
-                  "code": "{\n  \"inn\": \"7708806062\", //ИНН\n  \"invoiceId\": \"invoiceId\", //номер заказа, необязательный\n  \"accountId\": \"accountId\", //идентификатор пользователя, необязательный\n  \"Type\": \"Income\", //признак расчета\n  \"customerReceipt\": { //состав чека\n    \"email\": \"email@email.ru\", //тег-1008 e-mail покупателя, если нужно отправить письмо с чеком\n    \"phone\": \"+79999999999\", //тег-1008 телефон покупателя в любом формате, если нужно отправить сообщение со ссылкой на чек\n    \"calculationPlace\": \"от 1 до 256\", //тег-1187 место осуществления расчёта\n    \"items\": [ //товарные позициии \n      {\n        \"label\": \"от 1 до 124\", //тег-1030 наименование товара или услуги\n        \"price\": 100, //тег-1079 цена\n        \"quantity\": 1, //тег-1023 количество\n        \"amount\": 100, //тег-1043 сумма\n        \"vat\": 0, //тег-1199 ставка НДС\n        \"method\": 1, // тег-1214 признак способа расчета - признак способа расчета\n        \"object\": 0, // тег-1212 признак предмета расчета - признак предмета товара, работы, услуги, платежа, выплаты, иного предмета расчета\n        \"unitCode\": 0, // тег-2108 мера количества предмета расчета (ФФД 1.2)\n        \"agentSign\": 0, //тег-1222 признак агента по предмету расчета\n        \"agentData\": { //тег-1223 данные агента\n          \"agentOperationName\": \"agentOperationName\", //тег-1044 наименование операции банковского платежного агента или банковского платежного субагента\n          \"paymentAgentPhone\": \"+79999999999\", //тег-1073 телефон платежного агента\n          \"paymentReceiverOperatorPhone\": \"+79999999999\", //тег-1074 телефон оператора по приему платежей\n          \"transferOperatorPhone\": \"+79999999999\", //тег-1075 телефон оператора перевода\n          \"transferOperatorName\": \"transferOperatorName\", //тег-1026 наименование оператора перевода, тег ОФД 1026\n          \"transferOperatorAddress\": \"transferOperatorAddress\", //тег-1005 адрес оператора перевода\n          \"transferOperatorInn\": \"1234567890\" //тег-1016 ИНН оператора перевода\n        },\n        \"purveyorData\": { //тег-1224 данные поставщика платежного агента \n          \"phone\": \"+79999999999\", //тег-1171 телефон поставщика\n          \"name\": \"name\", //тег-1225 наименование поставщика\n          \"inn\": \"1234567890\" //тег-1226 ИНН поставщика\n        },\n        \"excise\": 100, //тег-1229 сумма акциза\n        \"countryOriginCode\": \"156\", //тег-1230 цифровой код страны происхождения товара в соответствии с Общероссийским классификатором стран мира, 3 символа \n        \"customsDeclarationNumber\": \"10714040/140917/0090376\", // тег-1231 регистрационный номер таможенной декларации, 32 символа\n        \"additionalPositionInfo\": \"additionalPositionInfo\", //дополнительная информация внутри конкретной позиции чека\n        \"saleObjectData\": \"1 до 64\", //тег-1191 дополнительный реквизит предмета расчета\n        \"industryRequisiteCollection\": [ //тег-1260 отраслевой реквизит предмета расчета\n          {\n            \"code\": \"020\", //тег-1262 идентификатор ФОИВ\n            \"documentDate\": \"2018-12-14T00:00:00\", //тег-1263 дата документа основания\n            \"documentNumber\": \"1556\", //тег-1264 номер документа основания\n            \"requisiteValue\": \"tm=mdlp&sid=00000000128602&dn=&dd=&ps=\" //тег-1265 значение отраслевого реквизита\n          }\n        ],\n        \"markPartQuantity\": { //тег-1291 дробное количество маркированного товара\n          \"numerator\": 2, //тег-1293 числитель\n          \"denominator\": 4 //тег-1294 знаменатель\n        },\n        \"rawMarkCode\": \"010462930887704421DzkcYt2\\u001d8005177000\\u001d93dGVz\", //тег-2000 код маркировки,\n        \"expectedMarkItemStatus\": 5 //тег-2003 планируемый статус товара\n      }\n    ],\n    \"taxationSystem\": 0, //тег-1055 система налогообложения; необязательный, если у вас одна система налогообложения\n    \"amounts\": { //общая сумма платежа или возврата\n      \"electronic\": 60, //тег-1081 сумма оплаты электронными деньгами\n      \"cash\": 10, //тег-1031 сумма оплаты наличными\n      \"advancePayment\": 10, //тег-1215 сумма из предоплаты (зачетом аванса) (2 знака после запятой)\n      \"credit\": 10, //тег-1216 сумма постоплатой (в кредит) (2 знака после запятой)\n      \"provision\": 10 //тег-1217 сумма оплаты встречным предоставлением (сертификаты, др. мат.ценности) (2 знака после запятой)\n    }, \n    \"isBso\": false, //чек является бланком строгой отчётности\n    \"customerInfo\": \"customerInfo\", //тег-1227 Покупатель наименование организации или фамилия, имя, отчество (при наличии), серия и номер паспорта покупателя (клиента)\n    \"customerInn\": \"123456789012\", //тег-1228 ИНН покупателя \n    \"customerBirthday\": \"2025-02-26T12:26:45.020Z\", //тег-1243 дата рождения покупателя (клиента)\n    \"customerStateCode\": \"RUS\", //тег-1244 гражданство\n    \"customerDocType\": \"21\", //тег-1245 код вида документа, удостоверяющего личность\n    \"customerDoc\": \"customerDoc\", //тег-1246 данные документа, удостоверяющего личность\n    \"customerPlace\": \"customerPlace\", //тег-1254 адрес покупателя (клиента)\n    \"cashierName\": \"CashierName\", //тег-1021 имя кассира\n    \"cashierInn\": \"123456789012\", //тег-1203 ИНН кассира\n    \"additionalReceiptInfos\": [ //дополнительная информация общая для чека, многострочная\n      \"additionalReceiptInfos\"\n    ],\n    \"userRequisiteData\": { //тег-1084 дополнительный реквизит пользователя\n      \"requisiteKey\": \"1 до 64\", //тег-1085 наименование дополнительного реквизита пользователя\n      \"requisiteValue\": \"1 до 256\" //тег-1086 значение дополнительного реквизита пользователя\n    },\n    \"additionalReceiptRequisite\": \"1 до 16\", //тег-1192 дополнительный реквизит чека\n    \"operationReceiptRequisite\": { //тег-1270 операционный реквизит чека\n      \"operationIdentifier\": 0, //тег-1271 идентификатор операции\n      \"operationDate\": \"2025-02-26T12:26:45.020Z\", //тег-1273 дата, время операции\n      \"operationData\": \"1 до 64\" //тег-1272 данные операции\n    },\n    \"isInternetPayment\": true, //тег-1125 признак интернет оплаты\n    \"russiaTimeZone\": 2, //тег-1011 часовая зона места расчета\n    \"nonCashPayments\": [{ //тег-1234 сведения об оплате безналичными \n      \"amount\": 5, //тег-1082 сумма безналичной оплаты\n      \"paymentMethod\": 1, //тег-1236 признак способа оплаты безналичными\n      \"paymentId\": \"12345678\" //тег-1237 идентификатор безналичной оплаты\n      \"additionalInfo\": \"string 1\" //тег-1238 дополнительные данные о безналичной оплате\n    },\n    {\n      \"amount\": 1, //тег-1082 сумма безналичной оплаты\n      \"paymentMethod\": 1, //тег-1236 признак способа оплаты безналичными\n      \"paymentId\": \"87654321\" //тег-1237 идентификатор безналичной оплаты\n      \"additionalInfo\": \"string 2\" //тег-1238 дополнительные данные о безналичной оплате\n    }]\n  }\n}\n"
+                  "code": "{\n  \"inn\": \"7708806062\", //ИНН\n  \"invoiceId\": \"invoiceId\", //номер заказа, необязательный\n  \"accountId\": \"accountId\", //идентификатор пользователя, необязательный\n  \"Type\": \"Income\", //признак расчета\n  \"customerReceipt\": { //состав чека\n    \"email\": \"email@email.ru\", //тег-1008 e-mail покупателя, если нужно отправить письмо с чеком\n    \"phone\": \"+79999999999\", //тег-1008 телефон покупателя в любом формате, если нужно отправить сообщение со ссылкой на чек\n    \"calculationPlace\": \"от 1 до 256\", //тег-1187 место осуществления расчёта\n    \"items\": [ //товарные позициии \n      {\n        \"label\": \"от 1 до 124\", //тег-1030 наименование товара или услуги\n        \"price\": 100, //тег-1079 цена\n        \"quantity\": 1, //тег-1023 количество\n        \"amount\": 100, //тег-1043 сумма\n        \"vat\": 0, //тег-1199 ставка НДС\n        \"method\": 1, // тег-1214 признак способа расчета - признак способа расчета\n        \"object\": 0, // тег-1212 признак предмета расчета - признак предмета товара, работы, услуги, платежа, выплаты, иного предмета расчета\n        \"unitCode\": 0, // тег-2108 мера количества предмета расчета (ФФД 1.2)\n        \"agentSign\": 0, //тег-1222 признак агента по предмету расчета\n        \"agentData\": { //тег-1223 данные агента\n          \"agentOperationName\": \"agentOperationName\", //тег-1044 наименование операции банковского платежного агента или банковского платежного субагента\n          \"paymentAgentPhone\": \"+79999999999\", //тег-1073 телефон платежного агента\n          \"paymentReceiverOperatorPhone\": \"+79999999999\", //тег-1074 телефон оператора по приему платежей\n          \"transferOperatorPhone\": \"+79999999999\", //тег-1075 телефон оператора перевода\n          \"transferOperatorName\": \"transferOperatorName\", //тег-1026 наименование оператора перевода, тег ОФД 1026\n          \"transferOperatorAddress\": \"transferOperatorAddress\", //тег-1005 адрес оператора перевода\n          \"transferOperatorInn\": \"1234567890\" //тег-1016 ИНН оператора перевода\n        },\n        \"purveyorData\": { //тег-1224 данные поставщика платежного агента \n          \"phone\": \"+79999999999\", //тег-1171 телефон поставщика\n          \"name\": \"name\", //тег-1225 наименование поставщика\n          \"inn\": \"1234567890\" //тег-1226 ИНН поставщика\n        },\n        \"excise\": 100, //тег-1229 сумма акциза\n        \"countryOriginCode\": \"156\", //тег-1230 цифровой код страны происхождения товара в соответствии с Общероссийским классификатором стран мира, 3 символа \n        \"customsDeclarationNumber\": \"10714040/140917/0090376\", // тег-1231 регистрационный номер таможенной декларации, 32 символа\n        \"additionalPositionInfo\": \"additionalPositionInfo\", //дополнительная информация внутри конкретной позиции чека\n        \"saleObjectData\": \"1 до 64\", //тег-1191 дополнительный реквизит предмета расчета\n        \"industryRequisiteCollection\": [ //тег-1260 отраслевой реквизит предмета расчета\n          {\n            \"code\": \"020\", //тег-1262 идентификатор ФОИВ\n            \"documentDate\": \"2018-12-14T00:00:00\", //тег-1263 дата документа основания\n            \"documentNumber\": \"1556\", //тег-1264 номер документа основания\n            \"requisiteValue\": \"tm=mdlp&sid=00000000128602&dn=&dd=&ps=\" //тег-1265 значение отраслевого реквизита\n          }\n        ],\n        \"markPartQuantity\": { //тег-1291 дробное количество маркированного товара\n          \"numerator\": 2, //тег-1293 числитель\n          \"denominator\": 4 //тег-1294 знаменатель\n        },\n        \"rawMarkCode\": \"010462930887704421DzkcYt2\\u001d8005177000\\u001d93dGVz\", //тег-2000 код маркировки,\n        \"expectedMarkItemStatus\": 5 //тег-2003 планируемый статус товара\n      }\n    ],\n    \"taxationSystem\": 0, //тег-1055 система налогообложения; необязательный, если у вас одна система налогообложения\n    \"amounts\": { //общая сумма платежа или возврата\n      \"electronic\": 60, //тег-1081 сумма оплаты электронными деньгами\n      \"cash\": 10, //тег-1031 сумма оплаты наличными\n      \"advancePayment\": 10, //тег-1215 сумма из предоплаты (зачетом аванса) (2 знака после запятой)\n      \"credit\": 10, //тег-1216 сумма постоплатой (в кредит) (2 знака после запятой)\n      \"provision\": 10 //тег-1217 сумма оплаты встречным предоставлением (сертификаты, др. мат.ценности) (2 знака после запятой)\n    }, \n    \"isBso\": false, //чек является бланком строгой отчётности\n    \"customerInfo\": \"customerInfo\", //тег-1227 Покупатель наименование организации или фамилия, имя, отчество (при наличии), серия и номер паспорта покупателя (клиента)\n    \"customerInn\": \"123456789012\", //тег-1228 ИНН покупателя \n    \"customerBirthday\": \"2025-02-26T12:26:45.020Z\", //тег-1243 дата рождения покупателя (клиента)\n    \"customerStateCode\": \"RUS\", //тег-1244 гражданство\n    \"customerDocType\": \"21\", //тег-1245 код вида документа, удостоверяющего личность\n    \"customerDoc\": \"customerDoc\", //тег-1246 данные документа, удостоверяющего личность\n    \"customerPlace\": \"customerPlace\", //тег-1254 адрес покупателя (клиента)\n    \"cashierName\": \"CashierName\", //тег-1021 имя кассира\n    \"cashierInn\": \"123456789012\", //тег-1203 ИНН кассира\n    \"additionalReceiptInfos\": [ //дополнительная информация общая для чека, многострочная\n      \"additionalReceiptInfos\"\n    ],\n    \"userRequisiteData\": { //тег-1084 дополнительный реквизит пользователя\n      \"requisiteKey\": \"1 до 64\", //тег-1085 наименование дополнительного реквизита пользователя\n      \"requisiteValue\": \"1 до 256\" //тег-1086 значение дополнительного реквизита пользователя\n    },\n    \"additionalReceiptRequisite\": \"1 до 16\", //тег-1192 дополнительный реквизит чека\n    \"operationReceiptRequisite\": { //тег-1270 операционный реквизит чека\n      \"operationIdentifier\": 0, //тег-1271 идентификатор операции\n      \"operationDate\": \"2025-02-26T12:26:45.020Z\", //тег-1273 дата, время операции\n      \"operationData\": \"1 до 64\" //тег-1272 данные операции\n    },\n    \"isInternetPayment\": true, //тег-1125 признак интернет оплаты\n    \"russiaTimeZone\": 2, //тег-1011 часовая зона места расчета\n    \"machineNumber\": \"MachineNumber123\", //номер автоматического устройства расчетов (АУР)\n    \"nonCashPayments\": [{ //тег-1234 сведения об оплате безналичными \n      \"amount\": 5, //тег-1082 сумма безналичной оплаты\n      \"paymentMethod\": 1, //тег-1236 признак способа оплаты безналичными\n      \"paymentId\": \"12345678\" //тег-1237 идентификатор безналичной оплаты\n      \"additionalInfo\": \"string 1\" //тег-1238 дополнительные данные о безналичной оплате\n    },\n    {\n      \"amount\": 1, //тег-1082 сумма безналичной оплаты\n      \"paymentMethod\": 1, //тег-1236 признак способа оплаты безналичными\n      \"paymentId\": \"87654321\" //тег-1237 идентификатор безналичной оплаты\n      \"additionalInfo\": \"string 2\" //тег-1238 дополнительные данные о безналичной оплате\n    }]\n  }\n}\n"
                 }
               ],
               "subgroups": []
@@ -1975,7 +1987,7 @@
             {
               "label": "",
               "language": "json",
-              "code": "{\n    \"Model\": {\n        \"Email\": \"user@example.com\",\n        \"Phone\": null,\n        \"Items\": [\n            {\n                \"Label\": \"Товар 1\",\n                \"Price\": 100,\n                \"Quantity\": 1,\n                \"Amount\": 100,\n                \"Department\": null,\n                \"Vat\": 0,\n                \"EAN13\": null,\n                \"AgentSign\": null,\n                \"Method\": 6,\n                \"Object\": 3,\n                \"MeasurementUnit\": \"шт\",\n                \"AgentData\": null,\n                \"PurveyorData\": null\n            },\n            {\n                \"Label\": \"Товар 2\",\n                \"Price\": 220,\n                \"Quantity\": 2.5,\n                \"Amount\": 550,\n                \"Department\": null,\n                \"Vat\": 10,\n                \"EAN13\": null,\n                \"AgentSign\": 2,\n                \"Method\": 0,\n                \"Object\": 0,\n                \"MeasurementUnit\": null,\n                \"AgentData\": {\n                    \"PayingAgentOperation\": null,\n                    \"PayingAgentPhone\": null,\n                    \"ReceivePaymentsOperatorPhone\": null,\n                    \"MoneyTransferOperatorPhone\": null,\n                    \"MoneyTransferOperatorName\": null,\n                    \"MoneyTransferOperatorAddress\": null,\n                    \"MoneyTransferOperatorVATIN\": null\n                },\n                \"PurveyorData\": null\n            },\n            {\n                \"Label\": \"Товар 3\",\n                \"Price\": 150,\n                \"Quantity\": 5,\n                \"Amount\": 600,\n                \"Department\": null,\n                \"Vat\": 20,\n                \"EAN13\": null,\n                \"AgentSign\": null,\n                \"Method\": 0,\n                \"Object\": 0,\n                \"MeasurementUnit\": null,\n                \"AgentData\": null,\n                \"PurveyorData\": null\n            }\n        ],\n        \"TaxationSystem\": 2,\n        \"Amounts\": null,\n        \"IsBso\": false,\n        \"AdditionalData\": {\n            \"Id\": \"4c335bb5ee56455f916db6e95c0d196e\",\n            \"AccountId\": \"user@example.com\"\n            \"Amount\": 1150,\n            \"CalculationPlace\": \"www.my.ru\",\n            \"CashierName\": \"test\",\n            \"DateTime\": \"2018-11-14T16:19:33\",\n            \"DeviceNumber\": \"00000000000000000001\",\n            \"DocumentNumber\": \"1323\",\n            \"FiscalNumber\": \"9999078900005430\",\n            \"FiscalSign\": \"13223\",\n            \"InvoiceId\": \"1322223\",\n            \"Ofd\": \"Первый ОФД\",\n            \"OfdReceiptUrl\": \"http://url.com/adress\",\n            \"OrganizationInn\": \"7708806062\",\n            \"QrCodeUrl\": \"https://qr.cloudpayments.ru/receipt?q=t%3d20181205T185000%26s%3d99.00%26fn%3d9999078900005430%26i%3d157347%26fp%3d1016954666%26n%3d1\",\n            \"RegNumber\": \"322223\",\n            \"SenderEmail\": \"sender@email.com\",\n            \"SessionCheckNumber\": \"12223\",\n            \"SessionNumber\": \"1\",\n            \"SettlePlace\": \"117342, Москва, ул. Бутлерова, 17Б\",\n            \"TransactionId\": 14442,\n            \"Type\": \"Income\",\n        }\n    },\n    \"InnerResult\": null,\n    \"Success\": true,\n    \"Message\": null\n}\n"
+              "code": "{\n    \"Model\": {\n        \"Email\": \"user@example.com\",\n        \"Phone\": null,\n        \"Items\": [\n            {\n                \"Label\": \"Товар 1\",\n                \"Price\": 100,\n                \"Quantity\": 1,\n                \"Amount\": 100,\n                \"Department\": null,\n                \"Vat\": 0,\n                \"EAN13\": null,\n                \"AgentSign\": null,\n                \"Method\": 6,\n                \"Object\": 3,\n                \"MeasurementUnit\": \"шт\",\n                \"AgentData\": null,\n                \"PurveyorData\": null\n            },\n            {\n                \"Label\": \"Товар 2\",\n                \"Price\": 220,\n                \"Quantity\": 2.5,\n                \"Amount\": 550,\n                \"Department\": null,\n                \"Vat\": 10,\n                \"EAN13\": null,\n                \"AgentSign\": 2,\n                \"Method\": 0,\n                \"Object\": 0,\n                \"MeasurementUnit\": null,\n                \"AgentData\": {\n                    \"PayingAgentOperation\": null,\n                    \"PayingAgentPhone\": null,\n                    \"ReceivePaymentsOperatorPhone\": null,\n                    \"MoneyTransferOperatorPhone\": null,\n                    \"MoneyTransferOperatorName\": null,\n                    \"MoneyTransferOperatorAddress\": null,\n                    \"MoneyTransferOperatorVATIN\": null\n                },\n                \"PurveyorData\": null\n            },\n            {\n                \"Label\": \"Товар 3\",\n                \"Price\": 150,\n                \"Quantity\": 5,\n                \"Amount\": 600,\n                \"Department\": null,\n                \"Vat\": 20,\n                \"EAN13\": null,\n                \"AgentSign\": null,\n                \"Method\": 0,\n                \"Object\": 0,\n                \"MeasurementUnit\": null,\n                \"AgentData\": null,\n                \"PurveyorData\": null\n            }\n        ],\n        \"TaxationSystem\": 2,\n        \"Amounts\": null,\n        \"IsBso\": false,\n        \"AdditionalData\": {\n            \"Id\": \"4c335bb5ee56455f916db6e95c0d196e\",\n            \"AccountId\": \"user@example.com\"\n            \"Amount\": 1150,\n            \"CalculationPlace\": \"www.my.ru\",\n            \"CashierName\": \"test\",\n            \"DateTime\": \"2018-11-14T16:19:33\",\n            \"DeviceNumber\": \"00000000000000000001\",\n            \"DocumentNumber\": \"1323\",\n            \"FiscalNumber\": \"9999078900005430\",\n            \"FiscalSign\": \"13223\",\n            \"InvoiceId\": \"1322223\",\n            \"Ofd\": \"Первый ОФД\",\n            \"OfdReceiptUrl\": \"http://url.com/adress\",\n            \"OrganizationInn\": \"7708806062\",\n            \"QrCodeUrl\": \"https://qr.cloudpayments.ru/receipt?q=t%3d20181205T185000%26s%3d99.00%26fn%3d9999078900005430%26i%3d157347%26fp%3d1016954666%26n%3d1\",\n            \"RegNumber\": \"322223\",\n            \"SenderEmail\": \"sender@email.com\",\n            \"SessionCheckNumber\": \"12223\",\n            \"SessionNumber\": \"1\",\n            \"MachineNumber\": \"MachineNumber123\",\n            \"SettlePlace\": \"117342, Москва, ул. Бутлерова, 17Б\",\n            \"TransactionId\": 14442,\n            \"Type\": \"Income\",\n        }\n    },\n    \"InnerResult\": null,\n    \"Success\": true,\n    \"Message\": null\n}\n"
             }
           ],
           "otherCodeBlocks": [],
@@ -2464,6 +2476,12 @@
                   "type": "Число",
                   "required": false,
                   "description": "Часовая зона места расчета, тег ОФД 1011. Принимает значение от 1 до 11, (значения RTZ из справочника [Коды временных зон](#kody-vremennyh-zon))"
+                },
+                {
+                  "name": "MachineNumber",
+                  "type": "Строка",
+                  "required": false,
+                  "description": "Номер автоматического устройства расчётов (АУР). До 20 символов. Может содержать цифры, латинские или русские буквы, знаки препинания."
                 }
               ],
               "tables": [
@@ -2636,6 +2654,12 @@
                       "Формат": "Число",
                       "Применение": "Необязательный",
                       "Описание": "Часовая зона места расчета, тег ОФД 1011. Принимает значение от 1 до 11, (значения RTZ из справочника [Коды временных зон](#kody-vremennyh-zon))"
+                    },
+                    {
+                      "Параметр": "MachineNumber",
+                      "Формат": "Строка",
+                      "Применение": "Необязательный",
+                      "Описание": "Номер автоматического устройства расчётов (АУР). До 20 символов. Может содержать цифры, латинские или русские буквы, знаки препинания."
                     }
                   ]
                 }
@@ -2851,9 +2875,152 @@
                 {
                   "label": "",
                   "language": "javascript",
-                  "code": "{\n    \"correctionReceiptData\": {\n        \"cashierName\": \"Сист. Администратор\",\n        \"organizationInn\": \"7708806062\",\n        \"paymentPlace\": \"paymentPlace\",\n        \"customerContactAddress\": \"+79000000000\",\n        \"paymentAddress\": \"site.com\",\n        \"taxationSystem\": \"0\",\n        \"correctionType\": 0,\n        \"correctionReceiptType\": 2,\n        \"isBso\": true,\n        \"causeCorrection\": {\n            \"correctionNumber\": null,\n            \"correctionDate\": \"2024-12-31\"\n        },\n        \"items\": [\n            {\n                \"label\": \"Пример товара 1\",\n                \"quantity\": 1,\n                \"price\": 100,\n                \"amount\": 100,\n                \"vat\": 20,\n                \"object\": 1,\n                \"method\": 4\n            },\n            {\n                \"label\": \"Пример товара 2\",\n                \"quantity\": 1,\n                \"price\": 100,\n                \"amount\": 100,\n                \"vat\": 20,\n                \"object\": 1,\n                \"method\": 4,\n                \"rawMarkCode\": \"010462930887704421DzkcYt2\\u001d8005177000\\u001d93dGVz\",\n                \"expectedMarkItemStatus\": 5 //тег-2003 планируемый статус товара\n            }\n        ],\n        \"amounts\": {\n            \"electronic\": 100,\n            \"cash\": 0,\n            \"advancePayment\": 0,\n            \"credit\": 0,\n            \"provision\": 0\n        },\n        \"isInternetPayment\": true, //тег-1125 признак интернет оплаты\n        \"russiaTimeZone\": 11 //тег-1011 часовая зона места расчета  \n    }\n}\n"
+                  "code": "{\n    \"correctionReceiptData\": {\n        \"cashierName\": \"Сист. Администратор\",\n        \"organizationInn\": \"7708806062\",\n        \"paymentPlace\": \"paymentPlace\",\n        \"customerContactAddress\": \"+79000000000\",\n        \"paymentAddress\": \"site.com\",\n        \"taxationSystem\": \"0\",\n        \"correctionType\": 0,\n        \"correctionReceiptType\": 2,\n        \"isBso\": true,\n        \"causeCorrection\": {\n            \"correctionNumber\": null,\n            \"correctionDate\": \"2024-12-31\"\n        },\n        \"items\": [\n            {\n                \"label\": \"Пример товара 1\",\n                \"quantity\": 1,\n                \"price\": 100,\n                \"amount\": 100,\n                \"vat\": 20,\n                \"object\": 1,\n                \"method\": 4\n            },\n            {\n                \"label\": \"Пример товара 2\",\n                \"quantity\": 1,\n                \"price\": 100,\n                \"amount\": 100,\n                \"vat\": 20,\n                \"object\": 1,\n                \"method\": 4,\n                \"rawMarkCode\": \"010462930887704421DzkcYt2\\u001d8005177000\\u001d93dGVz\",\n                \"expectedMarkItemStatus\": 5 //тег-2003 планируемый статус товара\n            }\n        ],\n        \"amounts\": {\n            \"electronic\": 100,\n            \"cash\": 0,\n            \"advancePayment\": 0,\n            \"credit\": 0,\n            \"provision\": 0\n        },\n        \"isInternetPayment\": true, //тег-1125 признак интернет оплаты\n        \"russiaTimeZone\": 11, //тег-1011 часовая зона места расчета\n        \"machineNumber\": \"MachineNumber123\" //номер автоматического устройства расчетов (АУР)\n    }\n}\n"
                 }
               ],
+              "subgroups": []
+            },
+            {
+              "anchor": "otvet-na-zapros",
+              "title": "Ответ на запрос",
+              "level": 3,
+              "description": "Метод возвращает HTTP-код `200` для всех перечисленных сценариев. В ответе могут присутствовать следующие поля:",
+              "notes": [],
+              "urls": [],
+              "params": [
+                {
+                  "name": "Success",
+                  "type": "Булевый",
+                  "required": true,
+                  "description": "Результат постановки чека в очередь"
+                },
+                {
+                  "name": "Message",
+                  "type": "Строка",
+                  "required": true,
+                  "description": "`Queued` или текст ошибки"
+                },
+                {
+                  "name": "Warning",
+                  "type": "Строка / null",
+                  "required": false,
+                  "description": "Предупреждение"
+                },
+                {
+                  "name": "WarningCodes",
+                  "type": "Массив / null",
+                  "required": false,
+                  "description": "Коды предупреждений"
+                },
+                {
+                  "name": "Model",
+                  "type": "Объект",
+                  "required": false,
+                  "description": "Данные поставленного или сохранённого чека"
+                },
+                {
+                  "name": "Model.Id",
+                  "type": "Строка",
+                  "required": false,
+                  "description": "Идентификатор чека"
+                },
+                {
+                  "name": "Model.ErrorCode",
+                  "type": "Целое число",
+                  "required": false,
+                  "description": "Код ошибки"
+                },
+                {
+                  "name": "Model.ReceiptLocalUrl",
+                  "type": "Строка / null",
+                  "required": false,
+                  "description": "Ссылка на чек в `receipts.ru`"
+                }
+              ],
+              "tables": [
+                {
+                  "headers": [
+                    "Параметр",
+                    "Формат",
+                    "Применение",
+                    "Описание"
+                  ],
+                  "rows": [
+                    {
+                      "Параметр": "Success",
+                      "Формат": "Булевый",
+                      "Применение": "Обязательный",
+                      "Описание": "Результат постановки чека в очередь"
+                    },
+                    {
+                      "Параметр": "Message",
+                      "Формат": "Строка",
+                      "Применение": "Обязательный",
+                      "Описание": "`Queued` или текст ошибки"
+                    },
+                    {
+                      "Параметр": "Warning",
+                      "Формат": "Строка / null",
+                      "Применение": "Необязательный",
+                      "Описание": "Предупреждение"
+                    },
+                    {
+                      "Параметр": "WarningCodes",
+                      "Формат": "Массив / null",
+                      "Применение": "Необязательный",
+                      "Описание": "Коды предупреждений"
+                    },
+                    {
+                      "Параметр": "Model",
+                      "Формат": "Объект",
+                      "Применение": "Необязательный",
+                      "Описание": "Данные поставленного или сохранённого чека"
+                    },
+                    {
+                      "Параметр": "Model.Id",
+                      "Формат": "Строка",
+                      "Применение": "Необязательный",
+                      "Описание": "Идентификатор чека"
+                    },
+                    {
+                      "Параметр": "Model.ErrorCode",
+                      "Формат": "Целое число",
+                      "Применение": "Необязательный",
+                      "Описание": "Код ошибки"
+                    },
+                    {
+                      "Параметр": "Model.ReceiptLocalUrl",
+                      "Формат": "Строка / null",
+                      "Применение": "Необязательный",
+                      "Описание": "Ссылка на чек в `receipts.ru`"
+                    }
+                  ]
+                }
+              ],
+              "requestExamples": [],
+              "responseExamples": [
+                {
+                  "label": "запрос принят успешно",
+                  "language": "javascript",
+                  "code": "{\n    \"Success\": true,\n    \"Message\": \"Queued\",\n    \"Warning\": null,\n    \"WarningCodes\": null,\n    \"Model\": {\n        \"Id\": \"17b6899c89af4486b954ba584af8c4ae\",\n        \"ErrorCode\": 0,\n        \"ReceiptLocalUrl\": null\n    }\n}\n"
+                },
+                {
+                  "label": "ошибка первичной валидации",
+                  "language": "javascript",
+                  "code": "{\n    \"Success\": false,\n    \"Message\": \"Блок данных коррекции не может быть пустым\",\n    \"Warning\": null,\n    \"WarningCodes\": null,\n    \"Model\": {\n        \"ErrorCode\": 26\n    }\n}\n"
+                },
+                {
+                  "label": "ошибка бизнес-валидации с сохранением записи",
+                  "language": "javascript",
+                  "code": "{\n    \"Success\": false,\n    \"Message\": \"Нет ни одной подходящей кассы для организации с ИНН 7701234567\",\n    \"Warning\": null,\n    \"WarningCodes\": null,\n    \"Model\": {\n        \"Id\": \"correction123\",\n        \"ErrorCode\": 15,\n        \"ReceiptLocalUrl\": null\n    }\n}\n"
+                },
+                {
+                  "label": "ошибка авторизации",
+                  "language": "javascript",
+                  "code": "{\n    \"Success\": false,\n    \"Message\": \"Доступ запрещен\"\n}\n"
+                }
+              ],
+              "otherCodeBlocks": [],
               "subgroups": []
             }
           ]
@@ -2975,7 +3142,7 @@
             {
               "label": "",
               "language": "javascript",
-              "code": "{\n    \"Model\": {\n        \"Status\": \"Processed\",\n        \"ErrorCode\": null,\n        \"ErrorMessage\": null,\n        \"Amounts\": {\n            \"Electronic\": 150.0,\n            \"Cash\": 0.0,\n            \"AdvancePayment\": 0.0,\n            \"Credit\": 0.0,\n            \"Provision\": 0.0,\n            \"Sum\": 150.0\n        },\n        \"Items\": [],\n        \"TaxationSystem\": 1,\n        \"CorrectionType\": 1,\n        \"CorrectionReceiptType\": 1,\n        \"VatRate\": 1,\n        \"CorrectionDate\": \"2021-07-26T21:00:00Z\",\n        \"CorrectionNumber\": \"б//н\",\n        \"Id\": \"4c335bb5ee56455f916db6e95c0d196e\",\n        \"Amount\": 150.0,\n        \"PaymentPlace\": \"test_place.com\",\n        \"PaymentAddress\": \"117342, Москва, ул. Бутлерова, 17Б\",\n        \"CashierName\": \"Сист. администратор\",\n        \"DeviceNumber\": \"01801810008669\",\n        \"DocumentNumber\": \"602\",\n        \"FiscalNumber\": \"9999078902009571\",\n        \"FiscalSign\": \"2451182224\",\n        \"OfdName\": \"ООО «ПЕТЕР-СЕРВИС Спецтехнологии»\",\n        \"OfdInn\": \"7841465198\",\n        \"OfdReceiptUrl\": null,\n        \"OrganizationInn\": \"7708806062\",\n        \"RegNumber\": \"0000000480013321\",\n        \"SessionCheckNumber\": \"3\",\n        \"SessionNumber\": \"13\"\n    },\n    \"InnerResult\": null,\n    \"Success\": true,\n    \"Message\": null\n}\n"
+              "code": "{\n    \"Model\": {\n        \"Status\": \"Processed\",\n        \"ErrorCode\": null,\n        \"ErrorMessage\": null,\n        \"Amounts\": {\n            \"Electronic\": 150.0,\n            \"Cash\": 0.0,\n            \"AdvancePayment\": 0.0,\n            \"Credit\": 0.0,\n            \"Provision\": 0.0,\n            \"Sum\": 150.0\n        },\n        \"Items\": [],\n        \"TaxationSystem\": 1,\n        \"CorrectionType\": 1,\n        \"CorrectionReceiptType\": 1,\n        \"VatRate\": 1,\n        \"CorrectionDate\": \"2021-07-26T21:00:00Z\",\n        \"CorrectionNumber\": \"б//н\",\n        \"Id\": \"4c335bb5ee56455f916db6e95c0d196e\",\n        \"Amount\": 150.0,\n        \"PaymentPlace\": \"test_place.com\",\n        \"PaymentAddress\": \"117342, Москва, ул. Бутлерова, 17Б\",\n        \"CashierName\": \"Сист. администратор\",\n        \"DeviceNumber\": \"01801810008669\",\n        \"DocumentNumber\": \"602\",\n        \"FiscalNumber\": \"9999078902009571\",\n        \"FiscalSign\": \"2451182224\",\n        \"OfdName\": \"ООО «ПЕТЕР-СЕРВИС Спецтехнологии»\",\n        \"OfdInn\": \"7841465198\",\n        \"OfdReceiptUrl\": null,\n        \"OrganizationInn\": \"7708806062\",\n        \"RegNumber\": \"0000000480013321\",\n        \"SessionCheckNumber\": \"3\",\n        \"SessionNumber\": \"13\",\n        \"MachineNumber\": \"MachineNumber123\"\n    },\n    \"InnerResult\": null,\n    \"Success\": true,\n    \"Message\": null\n}\n"
             }
           ],
           "otherCodeBlocks": [],

@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import {
 	computeBackoffMs,
 	DEFAULT_RETRY_OPTIONS,
@@ -71,6 +71,44 @@ describe("parseRetryAfter", () => {
 		const ms = parseRetryAfter(future);
 		expect(ms).toBeGreaterThan(5000);
 		expect(ms).toBeLessThan(15_000);
+	});
+	test("interprets an asctime Retry-After as UTC outside the UTC time zone", () => {
+		const previousTimeZone = process.env.TZ;
+		const now = spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 11, 13, 11, 59, 59));
+		try {
+			process.env.TZ = "Europe/Moscow";
+			expect(parseRetryAfter("Sun Dec 13 12:00:00 2026")).toBe(1000);
+		} finally {
+			if (previousTimeZone === undefined) delete process.env.TZ;
+			else process.env.TZ = previousTimeZone;
+			now.mockRestore();
+		}
+	});
+	test("uses the current date to interpret the two-digit RFC 850 year", () => {
+		const reference = Date.UTC(2026, 0, 1);
+		const now = spyOn(Date, "now").mockReturnValue(reference);
+		try {
+			expect(parseRetryAfter("Friday, 13-Dec-75 12:00:00 GMT")).toBe(
+				Date.UTC(2075, 11, 13, 12) - reference,
+			);
+			expect(parseRetryAfter("Sunday, 13-Dec-76 12:00:00 GMT")).toBe(0);
+		} finally {
+			now.mockRestore();
+		}
+	});
+	test("does not round a Retry-After leap second down to the previous second", () => {
+		const now = spyOn(Date, "now").mockReturnValue(Date.UTC(2016, 11, 31, 23, 59, 58));
+		try {
+			for (const date of [
+				"Sat, 31 Dec 2016 23:59:60 GMT",
+				"Saturday, 31-Dec-16 23:59:60 GMT",
+				"Sat Dec 31 23:59:60 2016",
+			]) {
+				expect(parseRetryAfter(date)).toBe(2000);
+			}
+		} finally {
+			now.mockRestore();
+		}
 	});
 	test("invalid returns null", () => {
 		expect(parseRetryAfter("not-a-date-not-a-number")).toBeNull();

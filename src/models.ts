@@ -207,12 +207,13 @@ export interface Receipt extends ReceiptFields {
 }
 
 /** Онлайн-чек CloudKassir; API принимает документированный camelCase и legacy `Items`. */
-export type KktReceipt =
+export type KktReceipt = (
 	| Receipt
 	| (ReceiptFields & {
 			items: ReceiptItem[];
 			Items?: never;
-	  });
+	  })
+) & { machineNumber?: string };
 
 export interface KktCorrectionCause {
 	CorrectionDate: string;
@@ -247,6 +248,7 @@ export interface KktCorrectionReceiptData {
 	AdditionalReceiptRequisite?: string;
 	IsInternetPayment?: boolean;
 	RussiaTimeZone?: KktRussiaTimeZone;
+	MachineNumber?: string;
 }
 
 /** cloudpayments namespace внутри JsonData. */
