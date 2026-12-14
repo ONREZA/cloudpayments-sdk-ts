@@ -89,7 +89,7 @@
 		"@types/bun": "1.4.5",
 		"cheerio": "1.2.0",
 		"lefthook": "2.3.2",
-		"tsdown": "0.23.9",
+		"tsdown": "0.23.10",
 		"typescript": "6.0.3",
 		"oxlint": "1.97.0",
 		"publint": "0.3.25",
